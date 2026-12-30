@@ -7,8 +7,11 @@ import pytest
 import yaml
 from conftest import inventory, system
 
+from exam_readiness import __version__
 from exam_readiness.errors import InputError
 from exam_readiness.inventory import load_inventory
+
+ONE_FORMAT = f"format: must be 1, the only format version {__version__} reads"
 
 
 def problems(path) -> list[str]:
@@ -114,7 +117,7 @@ def test_something_that_is_not_an_inventory_is_refused(write, text):
 
 
 def test_an_unknown_format_version_is_refused(write):
-    assert problems(write(inventory(format=2))) == ["format: must be 1"]
+    assert problems(write(inventory(format=2))) == [ONE_FORMAT]
 
 
 def test_a_missing_file_is_an_input_error(tmp_path):
@@ -204,8 +207,8 @@ def test_a_bad_system_field_is_refused(write, change, expected):
             {"freshness": {"other_months": 0}},
             "freshness.other_months: must be a whole number from 1 to 60",
         ),
-        ({"format": True}, "format: must be 1"),
-        ({"format": 1.0}, "format: must be 1"),
+        ({"format": True}, ONE_FORMAT),
+        ({"format": 1.0}, ONE_FORMAT),
         ({"systems": "x"}, "systems: must be a list"),
         ({"systems": None}, "systems: required"),
         ({"systems": ["x"]}, "systems[0]: must be a set of named fields"),
@@ -254,3 +257,10 @@ def test_a_pipe_is_refused_instead_of_waiting_forever(tmp_path):
     path = tmp_path / "pipe"
     os.mkfifo(path)
     assert problems(path) == ["pipe: is not a readable file"]
+
+
+def test_the_size_limits_themselves_are_accepted(write):
+    text = "format: 1\ninstitution: B\nsynthetic: true\nsystems: [" + "1," * 1000 + "]\n"
+    assert len(problems(write(text))) == 1000
+    exact = "#" * (2_000_000 - 1) + "\n"
+    assert problems(write(exact)) == ["inventory.yaml: must be a set of named fields"]

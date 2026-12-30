@@ -6,16 +6,14 @@ import datetime as dt
 from pathlib import Path
 
 import pytest
-
-from exam_readiness.assess import assess
-from exam_readiness.inventory import load_inventory
+from conftest import assess_file
 
 SAMPLE = Path(__file__).parent.parent / "examples" / "synthetic-bank" / "inventory.yaml"
 
 
 @pytest.fixture(scope="module")
 def results():
-    return assess(load_inventory(SAMPLE), dt.date(2026, 12, 30)).systems
+    return assess_file(SAMPLE, dt.date(2026, 12, 30)).systems
 
 
 def gaps(result) -> dict[str, str]:

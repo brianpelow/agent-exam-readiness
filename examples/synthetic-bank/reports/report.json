@@ -2,21 +2,53 @@
   "report_format": 1,
   "tool": {
     "name": "agent-exam-readiness",
-    "version": "1.0.0rc1"
+    "version": "1.0.0rc2"
   },
   "framework": {
     "name": "OCC Bulletin 2026-54, Super Intelligence: Supervisory Framework (November 4, 2026)",
+    "edition": "2026-11-04",
     "link": "https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-54.html"
   },
+  "rule_set": 1,
   "limits": [
-    "The OCC wrote this framework for its examiners. It creates no supervisory expectations, and the OCC does not expect banks to use it to assess themselves.",
-    "The tier rules and the evidence list are this project's reading. The OCC publishes no tier formula and no evidence checklist.",
-    "The tool checks what each evidence record states. It does not open links or judge whether a source document is accurate.",
+    "The OCC wrote this framework for its examiners. It sets no supervisory expectations and does not expect banks to use it. The tier rules and evidence list are this project's own.",
+    "The bank typed in everything here: the seven factors, the last change date and each record. The tier is only as good as those answers. Links were not opened.",
+    "Agent identity, delegation and signing are not assessed for any system, even where Cybersecurity shows Ready.",
     "No gaps means a complete, current record for everything these rules ask of that system. It does not make the system safe or predict an examiner's view."
   ],
   "institution": "Example Bank (synthetic)",
   "synthetic": true,
   "as_of": "2026-12-30",
+  "inputs": [
+    {
+      "file": "inventory.yaml",
+      "sha256": "9e65be9b2b83460821ab0ec1f77c3fe7d3a64b449fe1eccdb2d4db001663e7ba"
+    },
+    {
+      "file": "evidence/payment-release-agent.yaml",
+      "sha256": "f90b19b189d00293a864c7c6b6ea00a0e3cc56898e84ff57d959a5beaea5ed3b"
+    },
+    {
+      "file": "evidence/fraud-hold-agent.yaml",
+      "sha256": "3c6af6a9e0f98a7428d9c2fd95e4cadd0d5a73ad18d050a9d8929442a5171198"
+    },
+    {
+      "file": "evidence/collections-outreach-agent.yaml",
+      "sha256": "40ebbb2a35cc200a16ad7fc9e9861fcc30502f1a07dfc3694961aa5f60428221"
+    },
+    {
+      "file": "evidence/customer-email-agent.yaml",
+      "sha256": "7bb9236084f8c0169766ef568c9bb3f841cdb8f7dbb450fe0b14b84367ce9b6a"
+    },
+    {
+      "file": "evidence/credit-memo-summarizer.yaml",
+      "sha256": "7f844f436cd1453d22cafa001c1f801d57abfc2c7e5a7be6e62b7bd60a37b966"
+    },
+    {
+      "file": "evidence/writing-assistant.yaml",
+      "sha256": "d77c336f432bf099cc5f03cfde2e441ac39884764f36b1cfc9213463fd357ece"
+    }
+  ],
   "freshness_months": {
     "tier_1": 6,
     "other": 12
@@ -84,7 +116,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Business owner",
-              "source": "https://example.com/bank/fraud-hold-agent/purpose-statement"
+              "source": "https://example.com/bank/fraud-hold-agent/purpose-statement",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -104,7 +138,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Model Risk Management",
-              "source": "https://example.com/bank/fraud-hold-agent/risk-assessment"
+              "source": "https://example.com/bank/fraud-hold-agent/risk-assessment",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -125,7 +161,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Operational Risk",
-              "source": "https://example.com/bank/fraud-hold-agent/oversight-review"
+              "source": "https://example.com/bank/fraud-hold-agent/oversight-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -145,7 +183,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Technology Risk Committee",
-              "source": "https://example.com/bank/fraud-hold-agent/approval"
+              "source": "https://example.com/bank/fraud-hold-agent/approval",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -165,7 +205,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Model Validation",
-              "source": "https://example.com/bank/fraud-hold-agent/validation"
+              "source": "https://example.com/bank/fraud-hold-agent/validation",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -185,7 +227,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Data Governance",
-              "source": "https://example.com/bank/fraud-hold-agent/data-review"
+              "source": "https://example.com/bank/fraud-hold-agent/data-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -205,7 +249,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Privacy Office",
-              "source": "https://example.com/bank/fraud-hold-agent/privacy-review"
+              "source": "https://example.com/bank/fraud-hold-agent/privacy-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -225,7 +271,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Compliance",
-              "source": "https://example.com/bank/fraud-hold-agent/compliance-review"
+              "source": "https://example.com/bank/fraud-hold-agent/compliance-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -245,7 +293,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -267,7 +317,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Technology Resilience",
-              "source": "https://example.com/bank/fraud-hold-agent/shutdown-test"
+              "source": "https://example.com/bank/fraud-hold-agent/shutdown-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             },
             {
               "kind": "fallback_test",
@@ -276,7 +328,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Technology Resilience",
-              "source": "https://example.com/bank/fraud-hold-agent/fallback-test"
+              "source": "https://example.com/bank/fraud-hold-agent/fallback-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -294,10 +348,14 @@
               "kind": "security_test",
               "status": "ready",
               "reasons": [],
-              "notes": [],
+              "notes": [
+                "does not mention data poisoning, model extraction, data leakage"
+              ],
               "date": "2026-10-12",
               "performed_by": "Security Testing",
-              "source": "https://example.com/bank/fraud-hold-agent/security-test"
+              "source": "https://example.com/bank/fraud-hold-agent/security-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": [
@@ -321,7 +379,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Model Monitoring",
-              "source": "https://example.com/bank/fraud-hold-agent/monitoring-review"
+              "source": "https://example.com/bank/fraud-hold-agent/monitoring-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -341,7 +401,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Security Testing",
-              "source": "https://example.com/bank/fraud-hold-agent/adversarial-test"
+              "source": "https://example.com/bank/fraud-hold-agent/adversarial-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -363,7 +425,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Model Validation",
-              "source": "https://example.com/bank/fraud-hold-agent/decision-rebuild"
+              "source": "https://example.com/bank/fraud-hold-agent/decision-rebuild",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -383,7 +447,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Internal Audit",
-              "source": "https://example.com/bank/fraud-hold-agent/internal-audit"
+              "source": "https://example.com/bank/fraud-hold-agent/internal-audit",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -403,7 +469,9 @@
               "notes": [],
               "date": "2026-10-12",
               "performed_by": "Operational Risk",
-              "source": "https://example.com/bank/fraud-hold-agent/management-report"
+              "source": "https://example.com/bank/fraud-hold-agent/management-report",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-12"
             }
           ],
           "not_assessed": []
@@ -478,7 +546,9 @@
               "notes": [],
               "date": "2026-10-05",
               "performed_by": "Business owner",
-              "source": "https://example.com/bank/collections-outreach-agent/purpose-statement"
+              "source": "https://example.com/bank/collections-outreach-agent/purpose-statement",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-05"
             }
           ],
           "not_assessed": []
@@ -498,7 +568,9 @@
               "notes": [],
               "date": "2026-10-05",
               "performed_by": "Model Risk Management",
-              "source": "https://example.com/bank/collections-outreach-agent/risk-assessment"
+              "source": "https://example.com/bank/collections-outreach-agent/risk-assessment",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-05"
             }
           ],
           "not_assessed": []
@@ -519,7 +591,9 @@
               "notes": [],
               "date": "2026-10-05",
               "performed_by": "Operational Risk",
-              "source": "https://example.com/bank/collections-outreach-agent/oversight-review"
+              "source": "https://example.com/bank/collections-outreach-agent/oversight-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-05"
             }
           ],
           "not_assessed": []
@@ -539,7 +613,9 @@
               "notes": [],
               "date": "2026-10-05",
               "performed_by": "Technology Risk Committee",
-              "source": "https://example.com/bank/collections-outreach-agent/approval"
+              "source": "https://example.com/bank/collections-outreach-agent/approval",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-05"
             }
           ],
           "not_assessed": []
@@ -559,7 +635,9 @@
               "notes": [],
               "date": "2026-10-05",
               "performed_by": "Model Validation",
-              "source": "https://example.com/bank/collections-outreach-agent/validation"
+              "source": "https://example.com/bank/collections-outreach-agent/validation",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-05"
             }
           ],
           "not_assessed": []
@@ -579,7 +657,9 @@
               "notes": [],
               "date": "2026-10-05",
               "performed_by": "Data Governance",
-              "source": "https://example.com/bank/collections-outreach-agent/data-review"
+              "source": "https://example.com/bank/collections-outreach-agent/data-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-05"
             }
           ],
           "not_assessed": []
@@ -599,7 +679,9 @@
               "notes": [],
               "date": "2026-10-05",
               "performed_by": "Privacy Office",
-              "source": "https://example.com/bank/collections-outreach-agent/privacy-review"
+              "source": "https://example.com/bank/collections-outreach-agent/privacy-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-05"
             }
           ],
           "not_assessed": []
@@ -619,7 +701,9 @@
               "notes": [],
               "date": "2026-10-05",
               "performed_by": "Compliance",
-              "source": "https://example.com/bank/collections-outreach-agent/compliance-review"
+              "source": "https://example.com/bank/collections-outreach-agent/compliance-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-05"
             }
           ],
           "not_assessed": []
@@ -639,7 +723,9 @@
               "notes": [],
               "date": "2026-10-05",
               "performed_by": "Third-Party Risk",
-              "source": "https://example.com/bank/collections-outreach-agent/vendor-review"
+              "source": "https://example.com/bank/collections-outreach-agent/vendor-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-05"
             }
           ],
           "not_assessed": []
@@ -659,7 +745,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             },
             {
               "kind": "fallback_test",
@@ -668,7 +756,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -686,12 +776,16 @@
               "kind": "security_test",
               "status": "thin",
               "reasons": [
-                "threats tested does not cover excessive permissions"
+                "threats tested must also cover excessive permissions"
               ],
-              "notes": [],
+              "notes": [
+                "does not mention data poisoning, model extraction, data leakage"
+              ],
               "date": "2026-10-05",
               "performed_by": "Security Testing",
-              "source": "https://example.com/bank/collections-outreach-agent/security-test"
+              "source": "https://example.com/bank/collections-outreach-agent/security-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-05"
             }
           ],
           "not_assessed": [
@@ -715,7 +809,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -735,7 +831,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -755,7 +853,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -775,7 +875,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -795,7 +897,9 @@
               "notes": [],
               "date": "2026-10-05",
               "performed_by": "Operational Risk",
-              "source": "https://example.com/bank/collections-outreach-agent/management-report"
+              "source": "https://example.com/bank/collections-outreach-agent/management-report",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-04-05"
             }
           ],
           "not_assessed": []
@@ -853,7 +957,9 @@
               "notes": [],
               "date": "2026-12-01",
               "performed_by": "Business owner",
-              "source": "https://example.com/bank/payment-release-agent/purpose-statement"
+              "source": "https://example.com/bank/payment-release-agent/purpose-statement",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-01"
             }
           ],
           "not_assessed": []
@@ -873,7 +979,9 @@
               "notes": [],
               "date": "2026-12-02",
               "performed_by": "Model Risk Management",
-              "source": "https://example.com/bank/payment-release-agent/risk-assessment"
+              "source": "https://example.com/bank/payment-release-agent/risk-assessment",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-02"
             }
           ],
           "not_assessed": []
@@ -896,7 +1004,9 @@
               "notes": [],
               "date": "2026-09-15",
               "performed_by": "Operational Risk",
-              "source": "https://example.com/bank/payment-release-agent/oversight-review"
+              "source": "https://example.com/bank/payment-release-agent/oversight-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-15"
             }
           ],
           "not_assessed": []
@@ -916,7 +1026,9 @@
               "notes": [],
               "date": "2026-12-04",
               "performed_by": "Technology Risk Committee",
-              "source": "documents/committee-minutes.txt"
+              "source": "documents/committee-minutes.txt",
+              "source_check": "file_present",
+              "expires_on": "2027-06-04"
             }
           ],
           "not_assessed": []
@@ -938,7 +1050,9 @@
               "notes": [],
               "date": "2026-09-15",
               "performed_by": "Model Validation",
-              "source": "https://example.com/bank/payment-release-agent/validation"
+              "source": "https://example.com/bank/payment-release-agent/validation",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-15"
             }
           ],
           "not_assessed": []
@@ -958,7 +1072,9 @@
               "notes": [],
               "date": "2026-11-24",
               "performed_by": "Data Governance",
-              "source": "https://example.com/bank/payment-release-agent/data-review"
+              "source": "https://example.com/bank/payment-release-agent/data-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-24"
             }
           ],
           "not_assessed": []
@@ -978,7 +1094,9 @@
               "notes": [],
               "date": "2026-11-24",
               "performed_by": "Privacy Office",
-              "source": "https://example.com/bank/payment-release-agent/privacy-review"
+              "source": "https://example.com/bank/payment-release-agent/privacy-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-24"
             }
           ],
           "not_assessed": []
@@ -1000,7 +1118,9 @@
               "notes": [],
               "date": "2026-09-15",
               "performed_by": "Compliance",
-              "source": "https://example.com/bank/payment-release-agent/compliance-review"
+              "source": "https://example.com/bank/payment-release-agent/compliance-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-15"
             }
           ],
           "not_assessed": []
@@ -1020,7 +1140,9 @@
               "notes": [],
               "date": "2026-11-20",
               "performed_by": "Third-Party Risk",
-              "source": "https://example.com/bank/payment-release-agent/vendor-review"
+              "source": "https://example.com/bank/payment-release-agent/vendor-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-20"
             }
           ],
           "not_assessed": []
@@ -1042,7 +1164,9 @@
               "notes": [],
               "date": "2026-09-15",
               "performed_by": "Technology Resilience",
-              "source": "https://example.com/bank/payment-release-agent/shutdown-test"
+              "source": "https://example.com/bank/payment-release-agent/shutdown-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-15"
             },
             {
               "kind": "fallback_test",
@@ -1053,7 +1177,9 @@
               "notes": [],
               "date": "2026-09-15",
               "performed_by": "Technology Resilience",
-              "source": "https://example.com/bank/payment-release-agent/fallback-test"
+              "source": "https://example.com/bank/payment-release-agent/fallback-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-15"
             }
           ],
           "not_assessed": []
@@ -1073,10 +1199,14 @@
               "reasons": [
                 "dated before the material change on 2026-11-16"
               ],
-              "notes": [],
+              "notes": [
+                "does not mention data poisoning, model extraction, data leakage"
+              ],
               "date": "2026-09-15",
               "performed_by": "Security Testing",
-              "source": "https://example.com/bank/payment-release-agent/security-test"
+              "source": "https://example.com/bank/payment-release-agent/security-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-15"
             }
           ],
           "not_assessed": [
@@ -1102,7 +1232,9 @@
               "notes": [],
               "date": "2026-09-15",
               "performed_by": "Model Monitoring",
-              "source": "https://example.com/bank/payment-release-agent/monitoring-review"
+              "source": "https://example.com/bank/payment-release-agent/monitoring-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-15"
             }
           ],
           "not_assessed": []
@@ -1124,7 +1256,9 @@
               "notes": [],
               "date": "2026-09-15",
               "performed_by": "Security Testing",
-              "source": "https://example.com/bank/payment-release-agent/adversarial-test"
+              "source": "https://example.com/bank/payment-release-agent/adversarial-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-15"
             }
           ],
           "not_assessed": []
@@ -1146,7 +1280,9 @@
               "notes": [],
               "date": "2026-09-15",
               "performed_by": "Model Validation",
-              "source": "https://example.com/bank/payment-release-agent/decision-rebuild"
+              "source": "https://example.com/bank/payment-release-agent/decision-rebuild",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-15"
             }
           ],
           "not_assessed": []
@@ -1166,7 +1302,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -1186,7 +1324,9 @@
               "notes": [],
               "date": "2026-12-10",
               "performed_by": "Operational Risk",
-              "source": "https://example.com/bank/payment-release-agent/management-report"
+              "source": "https://example.com/bank/payment-release-agent/management-report",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-10"
             }
           ],
           "not_assessed": []
@@ -1245,7 +1385,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Business owner",
-              "source": "https://example.com/bank/customer-email-agent/purpose-statement"
+              "source": "https://example.com/bank/customer-email-agent/purpose-statement",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1265,7 +1407,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Model Risk Management",
-              "source": "https://example.com/bank/customer-email-agent/risk-assessment"
+              "source": "https://example.com/bank/customer-email-agent/risk-assessment",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1286,7 +1430,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Operational Risk",
-              "source": "https://example.com/bank/customer-email-agent/oversight-review"
+              "source": "https://example.com/bank/customer-email-agent/oversight-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1306,7 +1452,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Technology Risk Committee",
-              "source": "https://example.com/bank/customer-email-agent/approval"
+              "source": "https://example.com/bank/customer-email-agent/approval",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1329,7 +1477,9 @@
               "notes": [],
               "date": "2025-11-03",
               "performed_by": "Model Validation",
-              "source": "https://example.com/bank/customer-email-agent/validation"
+              "source": "https://example.com/bank/customer-email-agent/validation",
+              "source_check": "link_not_opened",
+              "expires_on": "2026-11-03"
             }
           ],
           "not_assessed": []
@@ -1349,7 +1499,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Data Governance",
-              "source": "https://example.com/bank/customer-email-agent/data-review"
+              "source": "https://example.com/bank/customer-email-agent/data-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1371,7 +1523,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Privacy Office",
-              "source": "https://example.com/bank/customer-email-agent/privacy-review"
+              "source": "https://example.com/bank/customer-email-agent/privacy-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1391,7 +1545,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Compliance",
-              "source": "https://example.com/bank/customer-email-agent/compliance-review"
+              "source": "https://example.com/bank/customer-email-agent/compliance-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1411,7 +1567,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Third-Party Risk",
-              "source": "https://example.com/bank/customer-email-agent/vendor-review"
+              "source": "https://example.com/bank/customer-email-agent/vendor-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1431,7 +1589,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Technology Resilience",
-              "source": "https://example.com/bank/customer-email-agent/shutdown-test"
+              "source": "https://example.com/bank/customer-email-agent/shutdown-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             },
             {
               "kind": "fallback_test",
@@ -1440,7 +1600,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -1458,10 +1620,14 @@
               "kind": "security_test",
               "status": "ready",
               "reasons": [],
-              "notes": [],
+              "notes": [
+                "does not mention data poisoning, model extraction, data leakage"
+              ],
               "date": "2026-06-16",
               "performed_by": "Security Testing",
-              "source": "https://example.com/bank/customer-email-agent/security-test"
+              "source": "https://example.com/bank/customer-email-agent/security-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": [
@@ -1485,7 +1651,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Model Monitoring",
-              "source": "https://example.com/bank/customer-email-agent/monitoring-review"
+              "source": "https://example.com/bank/customer-email-agent/monitoring-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1505,7 +1673,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Security Testing",
-              "source": "https://example.com/bank/customer-email-agent/adversarial-test"
+              "source": "https://example.com/bank/customer-email-agent/adversarial-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1525,7 +1695,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Model Validation",
-              "source": "https://example.com/bank/customer-email-agent/decision-rebuild"
+              "source": "https://example.com/bank/customer-email-agent/decision-rebuild",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1545,7 +1717,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Internal Audit",
-              "source": "https://example.com/bank/customer-email-agent/internal-audit"
+              "source": "https://example.com/bank/customer-email-agent/internal-audit",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1565,7 +1739,9 @@
               "notes": [],
               "date": "2026-06-16",
               "performed_by": "Operational Risk",
-              "source": "https://example.com/bank/customer-email-agent/management-report"
+              "source": "https://example.com/bank/customer-email-agent/management-report",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-06-16"
             }
           ],
           "not_assessed": []
@@ -1623,7 +1799,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Business owner",
-              "source": "https://example.com/bank/credit-memo-summarizer/purpose-statement"
+              "source": "https://example.com/bank/credit-memo-summarizer/purpose-statement",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1643,7 +1821,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Model Risk Management",
-              "source": "https://example.com/bank/credit-memo-summarizer/risk-assessment"
+              "source": "https://example.com/bank/credit-memo-summarizer/risk-assessment",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1664,7 +1844,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Operational Risk",
-              "source": "https://example.com/bank/credit-memo-summarizer/oversight-review"
+              "source": "https://example.com/bank/credit-memo-summarizer/oversight-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1684,7 +1866,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Technology Risk Committee",
-              "source": "documents/committee-minutes.txt"
+              "source": "documents/committee-minutes.txt",
+              "source_check": "file_present",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1704,7 +1888,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Model Validation",
-              "source": "https://example.com/bank/credit-memo-summarizer/validation"
+              "source": "https://example.com/bank/credit-memo-summarizer/validation",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1724,7 +1910,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Data Governance",
-              "source": "https://example.com/bank/credit-memo-summarizer/data-review"
+              "source": "https://example.com/bank/credit-memo-summarizer/data-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1744,7 +1932,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Privacy Office",
-              "source": "https://example.com/bank/credit-memo-summarizer/privacy-review"
+              "source": "https://example.com/bank/credit-memo-summarizer/privacy-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1764,7 +1954,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Compliance",
-              "source": "https://example.com/bank/credit-memo-summarizer/compliance-review"
+              "source": "https://example.com/bank/credit-memo-summarizer/compliance-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1784,7 +1976,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -1804,7 +1998,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Technology Resilience",
-              "source": "https://example.com/bank/credit-memo-summarizer/shutdown-test"
+              "source": "https://example.com/bank/credit-memo-summarizer/shutdown-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             },
             {
               "kind": "fallback_test",
@@ -1813,7 +2009,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Technology Resilience",
-              "source": "https://example.com/bank/credit-memo-summarizer/fallback-test"
+              "source": "https://example.com/bank/credit-memo-summarizer/fallback-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1831,10 +2029,14 @@
               "kind": "security_test",
               "status": "ready",
               "reasons": [],
-              "notes": [],
+              "notes": [
+                "does not mention data poisoning, model extraction, data leakage"
+              ],
               "date": "2026-05-19",
               "performed_by": "Security Testing",
-              "source": "https://example.com/bank/credit-memo-summarizer/security-test"
+              "source": "https://example.com/bank/credit-memo-summarizer/security-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": [
@@ -1858,7 +2060,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Model Monitoring",
-              "source": "https://example.com/bank/credit-memo-summarizer/monitoring-review"
+              "source": "https://example.com/bank/credit-memo-summarizer/monitoring-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1878,7 +2082,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Security Testing",
-              "source": "https://example.com/bank/credit-memo-summarizer/adversarial-test"
+              "source": "https://example.com/bank/credit-memo-summarizer/adversarial-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1898,7 +2104,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Model Validation",
-              "source": "https://example.com/bank/credit-memo-summarizer/decision-rebuild"
+              "source": "https://example.com/bank/credit-memo-summarizer/decision-rebuild",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1918,7 +2126,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Internal Audit",
-              "source": "https://example.com/bank/credit-memo-summarizer/internal-audit"
+              "source": "https://example.com/bank/credit-memo-summarizer/internal-audit",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1938,7 +2148,9 @@
               "notes": [],
               "date": "2026-05-19",
               "performed_by": "Operational Risk",
-              "source": "https://example.com/bank/credit-memo-summarizer/management-report"
+              "source": "https://example.com/bank/credit-memo-summarizer/management-report",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-05-19"
             }
           ],
           "not_assessed": []
@@ -1995,7 +2207,9 @@
               "notes": [],
               "date": "2026-03-17",
               "performed_by": "Business owner",
-              "source": "https://example.com/bank/writing-assistant/purpose-statement"
+              "source": "https://example.com/bank/writing-assistant/purpose-statement",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-17"
             }
           ],
           "not_assessed": []
@@ -2015,7 +2229,9 @@
               "notes": [],
               "date": "2026-03-17",
               "performed_by": "Model Risk Management",
-              "source": "https://example.com/bank/writing-assistant/risk-assessment"
+              "source": "https://example.com/bank/writing-assistant/risk-assessment",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-17"
             }
           ],
           "not_assessed": []
@@ -2036,7 +2252,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -2056,7 +2274,9 @@
               "notes": [],
               "date": "2026-03-17",
               "performed_by": "Technology Risk Committee",
-              "source": "https://example.com/bank/writing-assistant/approval"
+              "source": "https://example.com/bank/writing-assistant/approval",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-17"
             }
           ],
           "not_assessed": []
@@ -2076,7 +2296,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -2096,7 +2318,9 @@
               "notes": [],
               "date": "2026-03-17",
               "performed_by": "Data Governance",
-              "source": "https://example.com/bank/writing-assistant/data-review"
+              "source": "https://example.com/bank/writing-assistant/data-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-17"
             }
           ],
           "not_assessed": []
@@ -2116,7 +2340,9 @@
               "notes": [],
               "date": "2026-03-17",
               "performed_by": "Privacy Office",
-              "source": "https://example.com/bank/writing-assistant/privacy-review"
+              "source": "https://example.com/bank/writing-assistant/privacy-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-17"
             }
           ],
           "not_assessed": []
@@ -2136,7 +2362,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -2156,7 +2384,9 @@
               "notes": [],
               "date": "2026-03-17",
               "performed_by": "Third-Party Risk",
-              "source": "https://example.com/bank/writing-assistant/vendor-review"
+              "source": "https://example.com/bank/writing-assistant/vendor-review",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-17"
             }
           ],
           "not_assessed": []
@@ -2176,7 +2406,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             },
             {
               "kind": "fallback_test",
@@ -2185,7 +2417,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -2203,10 +2437,14 @@
               "kind": "security_test",
               "status": "ready",
               "reasons": [],
-              "notes": [],
+              "notes": [
+                "does not mention data poisoning, model extraction, data leakage"
+              ],
               "date": "2026-03-17",
               "performed_by": "Security Testing",
-              "source": "https://example.com/bank/writing-assistant/security-test"
+              "source": "https://example.com/bank/writing-assistant/security-test",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-17"
             }
           ],
           "not_assessed": [
@@ -2230,7 +2468,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -2250,7 +2490,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -2270,7 +2512,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -2290,7 +2534,9 @@
               "notes": [],
               "date": null,
               "performed_by": null,
-              "source": null
+              "source": null,
+              "source_check": null,
+              "expires_on": null
             }
           ],
           "not_assessed": []
@@ -2310,7 +2556,9 @@
               "notes": [],
               "date": "2026-03-17",
               "performed_by": "Operational Risk",
-              "source": "https://example.com/bank/writing-assistant/management-report"
+              "source": "https://example.com/bank/writing-assistant/management-report",
+              "source_check": "link_not_opened",
+              "expires_on": "2027-03-17"
             }
           ],
           "not_assessed": []

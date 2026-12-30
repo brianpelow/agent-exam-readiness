@@ -19,6 +19,7 @@ The JSON report carries the same results for other tools. `--fail-on` turns name
 | 0 | The assessment ran. Gaps may exist |
 | 1 | `--fail-on` was given and a named finding was present |
 | 2 | The input or an option was refused, or a report could not be written. No report changes |
+| 3 | A bug in the tool. It prints the error and asks for a report |
 
 ## Consequences
 

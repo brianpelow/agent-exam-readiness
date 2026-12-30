@@ -7,33 +7,40 @@ import contextlib
 import datetime as dt
 import io
 import os
+import secrets
 import sys
+import traceback
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from . import __version__
-from .assess import Assessment, assess
+from .assess import Assessment, SystemResult, assess
 from .errors import InputError, Problem
-from .evidence import input_files, load_evidence
+from .evidence import load_evidence
 from .fields import parse_date
 from .inventory import load_inventory
 from .report_html import render_html
-from .report_json import render_json, summary
+from .report_json import render_json
+from .template import blank_evidence, blank_inventory
 from .wording import gap_counts, headline, tier_sentence
 
 EXIT_OK = 0
 EXIT_GATE = 1
 EXIT_INPUT = 2
+EXIT_BUG = 3
+MAX_NAMED = 5
+ISSUES = "https://github.com/brianpelow/agent-exam-readiness/issues"
 MAX_SHOWN = 50
 
-# Gate names and the summary count each one reads.
-GATES = {
-    "failed": "failed",
-    "missing": "missing",
-    "stale": "stale",
-    "thin": "thin",
-    "tier-conflict": "tier_conflicts",
-    "undecided": "undecided",
-    "not-declared": "not_declared",
+# Gate names and what each one looks for in a system.
+GATES: dict[str, Callable[[SystemResult], bool]] = {
+    "failed": lambda s: s.count("failed") > 0,
+    "missing": lambda s: s.count("missing") > 0,
+    "stale": lambda s: s.count("stale") > 0,
+    "thin": lambda s: s.count("thin") > 0,
+    "tier-conflict": lambda s: s.comparison == "bank_less_strict",
+    "undecided": lambda s: s.needs_tier_decision,
+    "not-declared": lambda s: s.system.declared_tier is None,
 }
 
 
@@ -77,14 +84,22 @@ def _parser() -> argparse.ArgumentParser:
         metavar="LIST",
         help=f"exit 1 when any of these is found: {', '.join(GATES)}. Off by default",
     )
+    check.add_argument(
+        "--system",
+        action="append",
+        default=[],
+        metavar="ID",
+        help="apply --fail-on to this system only. Repeat for more. The report covers all",
+    )
     check.set_defaults(run=_check)
+    template = commands.add_parser("template", help="print a blank file to fill in")
+    template.add_argument("which", choices=("inventory", "evidence"))
+    template.set_defaults(run=_template)
     return parser
 
 
 def _say(line: str) -> None:
     """Print one line. Losing the output never changes the result or the exit code."""
-    if sys.stdout is None:
-        return
     try:
         print(line, flush=True)
     except OSError as error:
@@ -108,56 +123,97 @@ def _same_file(one: Path, other: Path) -> bool:
         return False
 
 
-def _draft(target: Path) -> Path:
-    """Where a report is written before it replaces the old one."""
-    return target.with_name(f".{target.name}.draft")
+def _write_draft(target: Path, text: str) -> Path:
+    """Write beside the target under a new name. Refuses to follow or reuse anything there."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    draft = target.with_name(f".{target.name}.{secrets.token_hex(4)}.draft")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(draft, flags, 0o666), "wb") as handle:
+        handle.write(text.encode("ascii"))
+    return draft
 
 
-def _write_all(reports: list[tuple[Path, str]], inputs: list[Path]) -> None:
+def _write_all(reports: list[tuple[Path, str]], inputs: Sequence[Path]) -> None:
     """Write every report or none. Never replaces an input or another report."""
     taken = list(inputs)
     for target, _ in reports:
-        if target.is_dir():
-            raise InputError([Problem(str(target), "cannot be written")])
-        used = any(_same_file(name, other) for name in (target, _draft(target)) for other in taken)
-        if used:
+        if any(_same_file(target, other) for other in taken):
             raise InputError([Problem(str(target), "is already used, so it is not overwritten")])
         taken.append(target)
-    drafts = [_draft(target) for target, _ in reports]
+    drafts: list[Path] = []
+    replaced: list[tuple[Path, bytes | None]] = []
     try:
-        for draft, (target, text) in zip(drafts, reports, strict=True):
-            target.parent.mkdir(parents=True, exist_ok=True)
-            draft.write_text(text, encoding="ascii", newline="\n")
+        for target, text in reports:
+            drafts.append(_write_draft(target, text))
         for draft, (target, _) in zip(drafts, reports, strict=True):
+            before = target.read_bytes() if target.exists() else None
             draft.replace(target)
+            replaced.append((target, before))
     except OSError as error:
+        problems = [Problem(str(target), "cannot be written, so no report changed")]
+        for done, before in replaced:
+            try:
+                done.unlink() if before is None else done.write_bytes(before)
+            except OSError:
+                problems.append(Problem(str(done), "was replaced and could not be put back"))
         for draft in drafts:
             with contextlib.suppress(OSError):
                 draft.unlink()
-        raise InputError([Problem(str(target), "cannot be written")]) from error
+        raise InputError(problems) from error
 
 
 def _print_summary(assessment: Assessment) -> None:
+    # The count comes first, so typed-in text never starts a line that a CI system reads.
     institution = assessment.inventory.institution
-    _say(f"{institution}, as of {assessment.as_of}: {headline(assessment)}")
+    _say(f"{headline(assessment)}: {institution}, as of {assessment.as_of}")
     for result in assessment.systems:
         if result.needs_attention:
             _say(f"  {result.system.id}: {gap_counts(result)}. {tier_sentence(result)}")
 
 
+def _named(ids: list[str]) -> str:
+    more = f" and {len(ids) - MAX_NAMED} more" if len(ids) > MAX_NAMED else ""
+    return f"({', '.join(ids[:MAX_NAMED])}{more})"
+
+
+def _gate(assessment: Assessment, gates: list[str], only: list[str]) -> int:
+    """Exit code for the named findings, in the named systems or in all of them."""
+    if "failed" in gates and "missing" not in gates:
+        print(
+            "Gate: 'failed' without 'missing' passes when failed evidence is deleted. "
+            "Add 'missing'.",
+            file=sys.stderr,
+        )
+    systems = [s for s in assessment.systems if not only or s.system.id in only]
+    found = []
+    for gate in dict.fromkeys(gates):
+        ids = [s.system.id for s in systems if GATES[gate](s)]
+        if ids:
+            found.append(f"{gate} {_named(ids)}")
+    if found:
+        print(f"Gate: found {', '.join(found)}", file=sys.stderr)
+        return EXIT_GATE
+    return EXIT_OK
+
+
 def _check(args: argparse.Namespace) -> int:
     inventory = load_inventory(args.inventory)
-    assessment = assess(inventory, args.as_of or dt.date.today())
+    unknown = sorted(set(args.system) - {system.id for system in inventory.systems})
+    if unknown:
+        raise InputError([Problem("--system", f"no system called {name}") for name in unknown])
+    evidence = load_evidence(inventory)
+    assessment = assess(inventory, evidence, args.as_of or dt.date.today())
     outputs = ((args.html, render_html), (args.json, render_json))
     reports = [(target, render(assessment)) for target, render in outputs if target]
-    if reports:
-        _write_all(reports, input_files(inventory))
+    _write_all(reports, evidence.files)
     _print_summary(assessment)
-    counts = summary(assessment)
-    tripped = [name for name in dict.fromkeys(args.fail_on) if counts[GATES[name]]]
-    if tripped:
-        print(f"Gate: found {', '.join(tripped)}", file=sys.stderr)
-        return EXIT_GATE
+    return _gate(assessment, args.fail_on, args.system)
+
+
+def _template(args: argparse.Namespace) -> int:
+    blank = blank_inventory() if args.which == "inventory" else blank_evidence()
+    for line in blank.splitlines():
+        _say(line)
     return EXIT_OK
 
 
@@ -170,10 +226,14 @@ def main(argv: list[str] | None = None) -> int:
         return args.run(args)
     except InputError as error:
         for problem in error.problems[:MAX_SHOWN]:
-            print(problem, file=sys.stderr)
+            print(f"Problem: {problem}", file=sys.stderr)
         if len(error.problems) > MAX_SHOWN:
             print(f"and {len(error.problems) - MAX_SHOWN} more problems", file=sys.stderr)
         return EXIT_INPUT
+    except Exception as error:  # a bug must not look like a finding, so it has its own code
+        traceback.print_exc()
+        print(f"Unexpected error: {error!r}. Please report it: {ISSUES}", file=sys.stderr)
+        return EXIT_BUG
 
 
 if __name__ == "__main__":

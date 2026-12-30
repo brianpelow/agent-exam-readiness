@@ -86,7 +86,8 @@ Each field check is identified by its record and field, such as `shutdown_test.r
 |---|---|---|---|
 | CROSS-TIER | `risk_assessment` | `thin` | The assessed tier differs from the bank's tier in the inventory |
 | CROSS-OWNER | `approval` | `thin` | The system's owner approved it |
+| CROSS-PERFORMER | `validation`, `security_test`, `adversarial_test`, `decision_rebuild`, `internal_audit` | `thin` | The system's owner performed work that should be independent |
 | CROSS-REBUILD | `decision_rebuild` | `failed` | Fewer decisions were rebuilt than sampled |
 | CROSS-SAMPLE | `decision_rebuild` | `thin` | More decisions were rebuilt than sampled, which cannot be right |
 
-Agent identity, delegation and signing belong to component 2.11 and are not assessed.
+The OCC mentions agent identity under components 2.9, 2.10 and 2.11, and delegation under 2.10. It does not name signing. None of the three is assessed. The report marks this on 2.11.

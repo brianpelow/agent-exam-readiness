@@ -23,7 +23,7 @@ def test_validate_lists_problems_and_exits_2(write, capsys):
     assert main(["validate", str(path)]) == 2
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert captured.err == "systems[0].declared_tier: must be a whole number from 1 to 4\n"
+    assert captured.err == "Problem: systems[0].declared_tier: must be a whole number from 1 to 4\n"
 
 
 def test_a_hostile_field_name_cannot_forge_output(write, capsys):

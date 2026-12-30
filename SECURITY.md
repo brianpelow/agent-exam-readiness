@@ -2,10 +2,25 @@
 
 ## Reporting
 
-Open a [security advisory](https://github.com/brianpelow/agent-exam-readiness/security/advisories/new) instead of a public issue.
+Open a [security advisory](https://github.com/brianpelow/agent-exam-readiness/security/advisories/new) instead of a public issue. One person maintains this project, so there is no guaranteed response time. If a report has had no answer after 90 days, publish it.
 
-## Scope
+Fixes go into the latest release only.
 
-The tool reads local YAML files. It makes no network calls and runs no code from its inputs. It treats an inventory as untrusted: YAML aliases, merge keys, explicit tags, repeated keys, files over 2 MB and evidence paths outside the inventory folder are refused. Links are never opened. The HTML report escapes all input, holds no scripts and blocks network loading. A report never replaces the inventory, an evidence file or a source document named in one.
+## Threat model
 
-An inventory describes where a bank's AI controls are weak. Treat real inventories and reports as confidential, and do not commit them to a public repository.
+The tool runs locally or in CI. It reads YAML files that several teams may edit and writes two report files. It has no server, no credentials and no network access.
+
+| Threat | Protection | What remains |
+|---|---|---|
+| An inventory tries to run code or exhaust memory | Strict YAML with no tags, aliases or merge keys. Limits of 2 MB a file and 1,000 systems | Up to 1,000 evidence files are read, so a large inventory takes seconds |
+| An input hides a value behind another | Repeated keys, unknown fields and unknown values are refused | None known |
+| A path reaches outside the inventory folder | Evidence and source paths that leave the folder are refused, including through links | None known |
+| A report overwrites something it should not | Inputs and source documents are never replaced. Drafts use a random name and will not follow a planted link | A report path given on the command line is replaced, as asked |
+| Text in an inventory attacks the reader | HTML is escaped, holds no scripts and blocks network loading. Text cannot start a line of output that a CI system would read as a command | Links to `https` sources are clickable. The tool never opens them |
+| Someone edits a report afterwards | The JSON lists the SHA-256 of every input, and the page prints a short combined value. Run the tool again on the same inputs to compare | The report is not signed |
+| A person records something false | An owner cannot approve the system or perform its independent tests. Notes point out a source shared by several records | Everything else in a record is taken as stated. Role names are compared as text, so a disguised name passes |
+| A dependency or build is tampered with | One runtime dependency, a locked environment, a pinned build tool, and actions pinned by commit. Releases carry a signed statement of origin | PyYAML itself is trusted |
+
+## Confidentiality
+
+A real inventory or report shows where a bank's AI controls are weak. Reports that are not synthetic are marked confidential. Do not commit them to a public repository, and limit who can read CI logs, because the summary names systems and gaps.

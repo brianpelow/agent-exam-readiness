@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -201,7 +202,7 @@ def test_a_bank_with_no_gaps_reads_that_way(write, tmp_path, capsys):
 def test_the_summary_is_printed_without_any_output_file(capsys):
     assert main(["check", str(SAMPLE), *AS_OF]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0] == "Example Bank (synthetic), as of 2026-12-30: 4 of 6 systems need attention"
+    assert lines[0] == "4 of 6 systems need attention: Example Bank (synthetic), as of 2026-12-30"
     assert lines[1].startswith("  fraud-hold-agent")
 
 
@@ -333,7 +334,7 @@ def test_a_tier_that_cannot_be_narrowed_says_so(write, tmp_path, capsys):
     factors = OPEN | {"data_sensitivity": "none", "reversibility": "partly_reversible"}
     text = one_page(write, tmp_path, factors=factors | {"decision_consequence": "information_only"})
     assert "The rules cannot decide or narrow the tier." in text
-    assert "Tier undecided: a person must decide" in text
+    assert "Tier undecided: these rules cannot narrow it. A person must decide" in text
     assert "Tier conflict" not in text
     assert "Undecided (" not in text
     assert "No gaps found" not in text
@@ -361,8 +362,11 @@ def test_an_incomplete_record_shows_what_is_left_out(write, tmp_path):
 
 def test_a_long_gap_list_reads_as_a_sentence(sample):
     text = Page(sample[0]).text
-    assert "Failed: shutdown test and decision rebuild test" in text
-    assert "adversarial test, decision rebuild test and internal audit" in text
+    assert (
+        "Failed: shutdown test and decision reconstruction test (only 22 of 25 decisions could be"
+        in text
+    )
+    assert "adversarial test, decision reconstruction test and internal audit" in text
 
 
 def test_the_printed_line_counts_each_kind_of_gap(capsys):
@@ -459,8 +463,8 @@ def test_a_repeated_gate_option_adds_up():
 
 
 def test_a_gate_named_twice_is_reported_once(capsys):
-    main(["check", str(SAMPLE), *AS_OF, "--fail-on", "failed,failed"])
-    assert capsys.readouterr().err == "Gate: found failed\n"
+    main(["check", str(SAMPLE), *AS_OF, "--fail-on", "undecided,undecided"])
+    assert capsys.readouterr().err == "Gate: found undecided (collections-outreach-agent)\n"
 
 
 def test_the_page_says_who_set_the_evidence_windows(sample, write, tmp_path):
@@ -506,13 +510,287 @@ def test_a_failed_control_comes_before_paperwork_at_a_stricter_tier(write, capsy
     assert [line.split(":")[0].strip() for line in lines[1:]] == ["failed", "paperwork"]
 
 
-def test_a_draft_never_replaces_an_input(write):
+def test_a_draft_never_replaces_anything_beside_the_report(write):
     write({"records": []}, ".r.html.draft")
     path = write(inventory(system(evidence=".r.html.draft")))
-    assert main(["check", str(path), *AS_OF, "--html", str(path.parent / "r.html")]) == 2
+    assert main(["check", str(path), *AS_OF, "--html", str(path.parent / "r.html")]) == 0
     assert (path.parent / ".r.html.draft").read_text() == "records: []\n"
 
 
 def test_the_page_names_a_factor_the_profile_leaves_out(sample):
     text = Page(sample[0]).text
     assert "does not mention it: data sensitivity (customer or financial)." in text
+
+
+# The remaining tests come from the board review.
+
+
+GATE = ["check", str(SAMPLE), *AS_OF, "--fail-on"]
+
+
+def test_deleting_failed_evidence_does_not_pass_the_documented_gate(write):
+    from evidence_samples import record
+
+    documented = "failed,missing,tier-conflict"
+    assert f"--fail-on {documented}" in (SAMPLE.parents[2] / "README.md").read_text("utf-8")
+    kept = [r for r in complete(3) if r["kind"] != "security_test"]
+    path = write(inventory(system(evidence="e.yaml")))
+    for records in ([*kept, record("security_test", result="fail")], kept):
+        write({"records": records}, "e.yaml")
+        assert main(["check", str(path), *AS_OF, "--fail-on", documented]) == 1
+
+
+def test_gating_failed_without_missing_warns(capsys):
+    main([*GATE, "failed"])
+    assert "Add 'missing'" in capsys.readouterr().err
+    main([*GATE, "failed,missing"])
+    assert "Add 'missing'" not in capsys.readouterr().err
+
+
+def test_the_gate_names_the_systems(capsys):
+    assert main([*GATE, "tier-conflict"]) == 1
+    assert capsys.readouterr().err == (
+        "Gate: found tier-conflict (collections-outreach-agent, payment-release-agent)\n"
+    )
+
+
+def test_the_gate_can_be_limited_to_one_owners_systems(capsys):
+    one = ["--system", "credit-memo-summarizer"]
+    assert main([*GATE, "failed,missing", *one]) == 0
+    assert "4 of 6 systems" in capsys.readouterr().out
+    assert main([*GATE, "failed,missing", *one, "--system", "fraud-hold-agent"]) == 1
+
+
+def test_an_unknown_system_is_refused_so_a_typo_cannot_pass_the_gate(capsys):
+    assert main([*GATE, "failed,missing", "--system", "fraud-hold"]) == 2
+    assert "no system called fraud-hold" in capsys.readouterr().err
+
+
+def test_a_planted_link_cannot_redirect_a_report(tmp_path, monkeypatch):
+    victim = tmp_path / "victim.txt"
+    victim.write_text("precious")
+    monkeypatch.setattr("exam_readiness.cli.secrets.token_hex", lambda size: "0")
+    (tmp_path / ".r.html.0.draft").symlink_to(victim)
+    out = tmp_path / "r.html"
+    assert main(["check", str(SAMPLE), *AS_OF, "--html", str(out)]) == 2
+    assert victim.read_text() == "precious"
+
+
+def test_a_report_path_that_is_a_link_is_replaced_not_followed(tmp_path):
+    victim, out = tmp_path / "victim.txt", tmp_path / "r.html"
+    victim.write_text("precious")
+    out.symlink_to(victim)
+    assert main(["check", str(SAMPLE), *AS_OF, "--html", str(out)]) == 0
+    assert victim.read_text() == "precious"
+
+
+def test_when_the_second_report_cannot_be_placed_the_first_is_put_back(tmp_path, monkeypatch):
+    old, new = tmp_path / "r.html", tmp_path / "r.json"
+    old.write_text("previous report")
+    real = Path.replace
+
+    def refuse_json(self, target):
+        if str(target).endswith(".json"):
+            raise PermissionError("in use")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", refuse_json)
+    assert main(["check", str(SAMPLE), *AS_OF, "--html", str(old), "--json", str(new)]) == 2
+    assert old.read_text() == "previous report"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["r.html"]
+
+
+def test_two_outputs_with_one_name_leave_the_file_alone(tmp_path):
+    out = tmp_path / "same"
+    out.write_text("previous report")
+    assert main(["check", str(SAMPLE), *AS_OF, "--json", str(out), "--html", str(out)]) == 2
+    assert out.read_text() == "previous report"
+
+
+def test_a_bug_has_its_own_exit_code(monkeypatch, capsys):
+    monkeypatch.setattr("exam_readiness.cli.assess", lambda *a: 1 / 0)
+    assert main(["check", str(SAMPLE), *AS_OF]) == 3
+    assert "Please report it" in capsys.readouterr().err
+
+
+def test_typed_text_never_starts_a_line_a_ci_system_would_read(write, capsys):
+    main(["check", str(write(inventory(institution="::error::forged"))), *AS_OF])
+    main(["validate", str(write("format: 1\n'::error::forged': 1\n", "bad.yaml"))])
+    captured = capsys.readouterr()
+    lines = (captured.out + captured.err).splitlines()
+    assert "::error::forged" in captured.out
+    assert "::error::forged" in captured.err
+    assert not any(line.startswith("::") for line in lines)
+
+
+def test_page_one_states_the_decisions_before_the_table(sample):
+    text = Page(sample[0]).text
+    decisions = (
+        "2 systems have a failed control. 2 systems are rated less strictly than these rules "
+        "allow, and someone has to settle the rating. The other gaps are missing, old or "
+        "incomplete records for the owners named below."
+    )
+    assert text.index(decisions) < text.index("System and owner")
+
+
+def test_page_one_says_why_a_control_failed_and_who_must_decide(sample):
+    page_one = Page(sample[0]).text.split("Evidence for each system")[0]
+    assert "privacy review (bank data can be used to train a vendor's model)" in page_one
+    assert "the bank says 3, these rules allow only 1 or 2. A person must decide" in page_one
+    assert "Agent identity, delegation and signing are not assessed" in page_one
+    assert "The bank typed in everything here" in page_one
+
+
+def test_evidence_about_to_expire_is_named(sample):
+    # 2026-03-17 plus 12 months is 77 days after the report date.
+    text = Page(sample[0]).text
+    assert "Expiring within 90 days: Internal writing assistant, 8 records, the first on" in text
+    assert "the first on 2027-03-17" in text
+    assistant = next(s for s in sample[1]["systems"] if s["id"] == "writing-assistant")
+    assert assistant["components"][0]["evidence"][0]["expires_on"] == "2027-03-17"
+
+
+@pytest.mark.parametrize(("as_of", "named"), [("2026-07-03", True), ("2026-07-02", False)])
+def test_the_expiry_notice_starts_ninety_days_out(write, tmp_path, as_of, named):
+    from evidence_samples import record
+
+    # Dated 2025-10-01, so it expires 2026-10-01: 90 days after 2026-07-03.
+    write({"records": [record("approval", date="2025-10-01")]}, "e.yaml")
+    path = write(inventory(system(evidence="e.yaml", last_material_change="2025-01-01")))
+    out = tmp_path / "r.html"
+    main(["check", str(path), "--as-of", as_of, "--html", str(out)])
+    assert ("approval to operate on 2026-10-01" in Page(out.read_text("ascii")).text) is named
+
+
+def test_a_high_risk_factor_the_tier_leaves_out_shows_on_page_one(write, tmp_path):
+    write({"records": complete(4)}, "e.yaml")
+    factors = {
+        "autonomy": "human_controlled",
+        "data_sensitivity": "none",
+        "impact": "high",
+        "reversibility": "irreversible",
+    }
+    _, text, _ = run_all(write, tmp_path, factors=factors, declared_tier=4)
+    assert "reversibility (irreversible) and impact (high)" in text.split("This report checks")[0]
+
+
+def test_a_real_banks_report_is_marked_confidential(write, tmp_path):
+    out = tmp_path / "r.html"
+    main(["check", str(write(inventory(synthetic=False))), *AS_OF, "--html", str(out)])
+    assert "Confidential. Describes where controls are weak." in Page(out.read_text("ascii")).text
+
+
+def test_the_report_names_its_input_files_by_hash(sample):
+    import hashlib
+
+    inputs = sample[1]["inputs"]
+    assert len(inputs) == 7
+    assert inputs[0]["file"] == "inventory.yaml"
+    assert inputs[0]["sha256"] == hashlib.sha256(SAMPLE.read_bytes()).hexdigest()
+
+
+def test_an_open_tier_says_how_to_settle_it_and_what_is_closest(sample):
+    text = Page(sample[0]).text
+    assert "To settle it, set the bank's tier to one these rules allow" in text
+    assert "Closest to Tier 1, which needs impact high. Here impact is moderate." in text
+
+
+def lead(write, tmp_path, *systems: dict) -> str:
+    """The sentence under the headline for a bank with these systems."""
+    out = tmp_path / "lead.html"
+    path = write(inventory(*systems))
+    assert main(["check", str(path), *AS_OF, "--html", str(out)]) == 0
+    return unescape(out.read_text("ascii").split('<p class="lead">')[1].split("</p>")[0])
+
+
+ONLY_GAPS = "The gaps are missing, old or incomplete records for the owners named below."
+OTHER_GAPS = ONLY_GAPS.replace("The gaps", "The other gaps")
+
+
+@pytest.mark.parametrize(
+    ("change", "said"),
+    [
+        ({}, ONLY_GAPS),
+        ({"declared_tier": None}, f"1 system has no tier from the bank. {OTHER_GAPS}"),
+        (
+            {"declared_tier": 4},
+            "1 system is rated less strictly than these rules allow, and someone has to settle "
+            f"the rating. {OTHER_GAPS}",
+        ),
+        (
+            {"factors": TWO_OR_THREE, "declared_tier": 2},
+            f"1 system needs a person to decide the tier. {OTHER_GAPS}",
+        ),
+    ],
+)
+def test_the_lead_names_only_the_decisions_that_exist(write, tmp_path, change, said):
+    assert lead(write, tmp_path, system(**change)) == said
+
+
+def test_the_lead_is_empty_when_nothing_needs_attention(write, tmp_path):
+    write({"records": complete(3)}, "e.yaml")
+    assert lead(write, tmp_path, system(evidence="e.yaml")) == ""
+
+
+def test_the_lead_names_a_failure_alone(write, tmp_path):
+    from evidence_samples import record
+
+    records = [r for r in complete(3) if r["kind"] != "security_test"]
+    write({"records": [*records, record("security_test", result="fail")]}, "e.yaml")
+    assert lead(write, tmp_path, system(evidence="e.yaml")) == "1 system has a failed control."
+
+
+def test_an_open_tier_inside_a_range_names_the_range(write, tmp_path):
+    _, text, _ = run_all_without_evidence(write, tmp_path)
+    assert "Tier undecided: these rules allow 2 or 3. A person must decide" in text
+    assert "no gaps in the records supplied" not in text
+    assert "Expiring within" not in text
+
+
+def run_all_without_evidence(write, tmp_path):
+    write({"records": []}, "e.yaml")
+    return run_all(write, tmp_path, factors=TWO_OR_THREE, declared_tier=2)
+
+
+def test_one_clear_system_reads_in_the_singular(write, tmp_path):
+    write({"records": complete(3)}, "e.yaml")
+    assert "1 system has no gaps in the records supplied" in run_all(write, tmp_path)[1]
+
+
+def test_a_new_first_report_is_removed_when_the_second_cannot_be_written(tmp_path):
+    (tmp_path / "taken").mkdir()
+    outputs = ["--html", str(tmp_path / "r.html"), "--json", str(tmp_path / "taken")]
+    assert main(["check", str(SAMPLE), *AS_OF, *outputs]) == 2
+    assert [p.name for p in tmp_path.iterdir()] == ["taken"]
+
+
+def test_a_long_gate_line_is_cut(write, capsys):
+    systems = [system(id=f"s{number}", declared_tier=None) for number in range(7)]
+    main(["check", str(write(inventory(*systems))), *AS_OF, "--fail-on", "not-declared"])
+    line = capsys.readouterr().err
+    assert line == "Gate: found not-declared (s0, s1, s2, s3, s4 and 2 more)\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "check"),
+    [
+        ("https://example.com/x", "link_not_opened"),
+        ("doc.txt", "file_present"),
+        ("empty.txt", "file_missing_or_empty"),
+        ("absent.txt", "file_missing_or_empty"),
+        (None, "none"),
+    ],
+)
+def test_the_json_says_how_each_source_was_checked(write, tmp_path, source, check):
+    from evidence_samples import record
+
+    write("minutes", "doc.txt")
+    write("", "empty.txt")
+    write({"records": [record("approval", source=source)]}, "e.yaml")
+    found = [
+        item
+        for component in run_all(write, tmp_path)[2]["systems"][0]["components"]
+        for item in component["evidence"]
+        if item["kind"] == "approval"
+    ]
+    assert found[0]["source_check"] == check

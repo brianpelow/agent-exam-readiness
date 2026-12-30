@@ -20,6 +20,29 @@ When records conflict, the tool takes the reading that hides least. The latest r
 
 At Tier 4 only eight components are expected, because the framework ties scrutiny to consequence. Which eight is this project's choice. All 16 still appear.
 
+| Component | Tier 4 | Why |
+|---|---|---|
+| 2.1 Purpose | yes | The tier rests on what the system may do |
+| 2.2 Risk classification | yes | It records why Tier 4 is right |
+| 2.3 Human controls | no | A person already starts and judges every use |
+| 2.4 Governance | yes | Someone accountable agreed to run it |
+| 2.5 Model risk | no | No decision rests on the output alone |
+| 2.6 Data governance | yes | Tier 4 depends on the claim that it sees no sensitive data |
+| 2.7 Privacy | yes | People can type in what they should not |
+| 2.8 Compliance | no | The output takes no action and reaches no customer unreviewed |
+| 2.9 Third party | yes | Vendor terms apply at any tier |
+| 2.10 Resilience | no | The work continues without it |
+| 2.11 Cybersecurity | yes | A low-risk tool can still be a way in |
+| 2.12 Monitoring | no | A person sees each result |
+| 2.13 Testing | no | The security test covers hostile input |
+| 2.14 Auditability | no | There are no system decisions to rebuild |
+| 2.15 Internal audit | no | Audit effort belongs with higher tiers |
+| 2.16 Reporting | yes | A system missing from the inventory cannot be tiered |
+
 ## Consequences
 
 Someone at the bank has to write the records, and could write a false one. The source link and the named performer are what a reviewer would use to check. The tool can show that evidence is incomplete. It cannot show that evidence is true.
+
+The tool notices one kind of false independence. A record is thin when the system's owner approved it or performed its validation, security, adversarial, reconstruction or audit work. Roles are compared as text, so "Head of Credit" and "Credit Head" match and a different spelling does not.
+
+One malformed evidence file stops the whole report, because a report that quietly left out a system would read as good news. In a shared repository, have each team run `exam-readiness validate` on its own change.

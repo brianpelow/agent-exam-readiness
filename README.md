@@ -5,82 +5,93 @@
 [![CI](https://github.com/brianpelow/agent-exam-readiness/actions/workflows/ci.yml/badge.svg)](https://github.com/brianpelow/agent-exam-readiness/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-In November 2026 the Office of the Comptroller of the Currency (OCC) gave its examiners a [framework](https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-54.html) for looking at how banks use generative and agentic AI. It names 16 components and four illustrative risk tiers. This tool reads a list of a bank's AI systems and the evidence behind them, places each system in a tier by a rule you can read, and reports which evidence has failed, is missing, is out of date or is incomplete.
+Evidence describes the system that was tested. When a bank ships a new version of an AI agent, last month's test results describe a different system. This tool reads a list of a bank's AI systems and the records behind them, and reports which records have failed, gone missing, expired or left something out.
 
-> **What this is not.** The OCC wrote the framework for examiners. It sets no supervisory expectations, and the OCC does not expect banks to use it to assess themselves. The tier rules and the evidence list here are my own reading. A clean report shows that records are complete and current. It does not show compliance, and it does not predict an exam result.
+It follows the [framework](https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-54.html) the Office of the Comptroller of the Currency (OCC) gave its examiners in November 2026, with 16 components and four illustrative risk tiers.
+
+> **What this is not.** The OCC wrote the framework for examiners. It sets no supervisory expectations and does not expect banks to use it to assess themselves. The tier rules and evidence list here are my own reading. A clean report shows that records are complete and current. It does not show compliance, and it does not predict an exam result.
 
 ![First page of the sample report. Four of six systems need attention.](docs/sample-report.png)
 
-## Run it
+The bank in this sample is made up, and its gaps are deliberate:
 
-You need [uv](https://docs.astral.sh/uv/).
+- The **fraud hold release agent** failed its shutdown test, and only 22 of 25 sampled decisions could be rebuilt from its records.
+- The **payment release agent** acts alone and moves money that cannot be recovered. The rules make it Tier 1, and the bank rated it Tier 2. A new version shipped in November, so nine earlier records no longer count.
+- The **collections outreach agent** fits none of the tier rules. The report says it can only be Tier 1 or 2, and that a person must decide. The bank had it at Tier 3.
+
+**If you own these systems,** open the [sample report](examples/synthetic-bank/reports/report.html) in a browser after cloning. Page one is written for you, and the rest is for your teams. **If you run them,** start here.
+
+## Run the sample
+
+You need [uv](https://docs.astral.sh/uv/). This is one line, so it works in any shell:
 
 ```bash
 git clone https://github.com/brianpelow/agent-exam-readiness
 cd agent-exam-readiness
-uv run exam-readiness check examples/synthetic-bank/inventory.yaml \
-  --as-of 2026-12-30 --html out/report.html --json out/report.json
+uv run exam-readiness check examples/synthetic-bank/inventory.yaml --as-of 2026-12-30 --html out/report.html --json out/report.json
 ```
-
-Open `out/report.html`. The bank is made up, and its gaps are deliberate:
-
-- The **fraud hold agent** failed its shutdown test, and only 22 of 25 sampled decisions could be rebuilt from its records.
-- The **payment release agent** acts alone and moves money that cannot be recovered, which makes it Tier 1. The bank rated it Tier 2. A new version shipped in November, so nine September records no longer count.
-- The **collections agent** fits none of the tier rules. The report says it can only be Tier 1 or 2, and that a person has to decide. The bank had it at Tier 3.
-
-The [finished reports](examples/synthetic-bank/reports) are in the repository.
 
 ## Use it on your own systems
 
-1. List each system with seven risk factors. [Inventory format](docs/inventory-format.md) defines every value.
-2. Record the evidence you have: a few fields, a date, who did the work and a link to the source. [Rules](docs/rules.md) lists the record for each component.
-3. Run `uv run exam-readiness check your-inventory.yaml --html report.html`.
+Start with one Tier 1 system.
 
-An inventory describes where controls are weak. Keep real ones out of public repositories. `uv run exam-readiness validate` checks the format without assessing anything.
+1. `uv run exam-readiness template inventory` prints a blank system to fill in. [Inventory format](docs/inventory-format.md) defines every value.
+2. `uv run exam-readiness template evidence` prints every record. Delete the ones you have no evidence for. [Rules](docs/rules.md) says what each field means.
+3. `uv run exam-readiness check your-inventory.yaml --html report.html` writes the report.
 
-To stop a pipeline on specific findings, name them. The gate is off unless you ask for it.
+A vendor system at Tier 1, 2 or 3 needs 17 records with 106 values between them. One at Tier 4 needs 8 records and 50 values. [Cost and upkeep](docs/cost.md) has the full count, including renewals.
+
+An inventory describes where controls are weak. Keep real ones out of public repositories.
+
+When a system has no tier, a person settles it by setting the bank's tier and recording a risk assessment that reaches the same one.
+
+## Gate a pipeline
+
+The gate is off unless you name findings. This one fails the build when a system has failed or missing evidence, or a tier less strict than the rules allow:
 
 ```bash
-uv run exam-readiness check inventory.yaml --fail-on failed,tier-conflict
+uv run exam-readiness check inventory.yaml --fail-on failed,missing,tier-conflict
 ```
 
-Exit code 1 means a named finding was present. Exit code 2 means the input was refused.
+Always pair `failed` with `missing`. Otherwise deleting the failed record would pass. Add `--system ID` to gate only the systems a team owns. In a bank's own repository, pin a commit you have reviewed:
+
+```yaml
+- run: >
+    uvx --from git+https://github.com/brianpelow/agent-exam-readiness@COMMIT
+    exam-readiness check inventory.yaml --fail-on failed,missing,tier-conflict --system fraud-hold-agent
+```
+
+Evidence expires without anyone changing a file, so also run it weekly with `--fail-on stale`. The exit code is 1 when a named finding is present, 2 when the input is refused and 3 for a bug. [Report format](docs/report-format.md) documents the JSON.
 
 ## How it decides
 
-**Tiers come from rules.** Each rule reads one of the OCC's tier profiles and uses only the factors that profile mentions. The result names the rule. A test walks all 720 combinations of factor values and confirms that no system can match two tiers.
+**Tiers come from rules you can read.** Each rule reads one OCC tier profile and uses only the factors that profile mentions. The result names the rule.
 
-**Unclear cases go to a person.** The rules decide 88 of those 720 combinations. For most of the others, the tool narrows the answer to a range, because a system at least as risky as a Tier 2 system cannot be looser than Tier 2. It never picks a tier inside the range.
+**Most combinations go to a person.** The rules decide 88 of 720 combinations of factor values. For 560 more, the tool narrows the answer to a range and never picks inside it.
 
-**The bank's tier stands.** When the bank rates a system as less risky than the rules do, the report shows both ratings and flags the difference.
+**The bank's tier stands.** When it is less strict than the rules allow, the report shows both and flags the difference.
 
-**Evidence has to say something.** A shutdown test needs a date, a result and a time to stop. Evidence lasts six months at Tier 1 and twelve months elsewhere, and none of it survives a material change to the system. A bank can set its own windows, and the report says when it has.
+**Evidence has to say something, and it expires.** A shutdown test needs a date, a result and a time to stop. Records last six months at Tier 1 and twelve elsewhere, and none survives a material change. A bank can set its own windows, and the report says when it has.
 
-**The same input and date give the same bytes.** The report date is today unless you pass `--as-of`. There is no language model, no network call and no overall score.
+**The same input and date give the same bytes.** There is no language model, no network call and no overall score.
 
 ## Limits
 
-- The tool checks what a record states. It cannot tell whether the record is true.
-- It does not assess agent identity, delegation or signing, and every report says so.
-- It covers OCC Bulletin 2026-54 only. The OCC plans to update the framework, and the rules will need to follow.
-- Version 1.0 is a release candidate. No bank has used it.
+- The factors, the last change date and every record are typed in by the bank. The tool checks what they say and cannot tell whether they are true.
+- Agent identity, delegation and signing are not assessed, and every report says so.
+- It covers OCC Bulletin 2026-54 only. The OCC plans to update the framework, and [ADR 0006](docs/adr/0006-when-the-framework-changes.md) covers what happens then.
+- This is a release candidate. No bank has used it.
 
-## Design records
+## Where it fits
 
-| Decision | Record |
-|---|---|
-| Input is a strict subset of YAML | [ADR 0001](docs/adr/0001-input-is-a-strict-subset-of-yaml.md) |
-| Tiers are declared rules | [ADR 0002](docs/adr/0002-tiers-are-declared-rules-not-a-score.md) |
-| Undecided systems get a range | [ADR 0003](docs/adr/0003-undecided-systems-get-a-range.md) |
-| Evidence is a short structured record | [ADR 0004](docs/adr/0004-evidence-is-a-short-structured-record.md) |
-| The report has no overall score | [ADR 0005](docs/adr/0005-the-report-has-no-overall-score.md) |
+The Cyber Risk Institute's [Financial Services AI Risk Management Framework](https://cyberriskinstitute.org/artificial-intelligence-risk-management/) is broader. It has 230 control objectives with examples of evidence, and it is the better place to design a control program. This tool answers a narrower question: is the evidence for each system current, and does it describe the version now running?
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the rules for changes. If you work in model risk, audit or supervision and disagree with a rule, please open an issue that names it.
+A spreadsheet answers that question too, until a system changes. The tool costs nothing to run, keeps everything in text files you own, and leaves nothing behind when you stop using it.
 
-## Related work
+Related projects of mine: [ai-governance-framework](https://github.com/brianpelow/ai-governance-framework) sets out controls, [compliance-chaos-engineer](https://github.com/brianpelow/compliance-chaos-engineer) tests whether they catch a failure, and [code-compliance-auditor](https://github.com/brianpelow/code-compliance-auditor) grades this repository.
 
-- [ai-governance-framework](https://github.com/brianpelow/ai-governance-framework) sets out the controls this tool looks for evidence of.
-- [compliance-chaos-engineer](https://github.com/brianpelow/compliance-chaos-engineer) tests whether governance controls catch a failure.
-- [genai-trace-conformance](https://github.com/brianpelow/genai-trace-conformance) checks the telemetry an AI system emits.
+## More
 
-Apache-2.0. Built with AI assistance, disclosed in each commit.
+The [design records](docs/adr) explain each decision. [How this was built](docs/how-this-was-built.md) covers the AI assistance and what the reviews found. [SECURITY.md](SECURITY.md) has the threat model, and [CONTRIBUTING.md](CONTRIBUTING.md) the rules for changes. If you work in model risk, audit or supervision and disagree with a rule, please open an issue that names it.
+
+Apache-2.0

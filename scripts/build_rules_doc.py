@@ -16,6 +16,7 @@ from exam_readiness.components import (
     Text,
     Tier,
 )
+from exam_readiness.meanings import MEANINGS
 from exam_readiness.tiers import RULES
 
 TARGET = Path(__file__).parent.parent / "docs" / "rules.md"
@@ -53,44 +54,6 @@ When two records of a kind exist, the latest counts. On the same day, the worse 
 | Component | Pillars | Record | Fields | Tier 4 |
 |---|---|---|---|---|
 """
-
-
-MEANINGS = {
-    "permitted_uses": "what the system may do",
-    "prohibited_actions": "what it must never do",
-    "escalation_trigger": "when it must hand over to a person",
-    "assessed_tier": "the tier the assessment reached",
-    "rationale": "why",
-    "reviewer_role": "who reviews the system's work",
-    "can_stop_system": "that person can halt it",
-    "overrides_logged": "decisions to overrule it are recorded",
-    "approved_by": "who approved it to operate",
-    "approved": "approval was given",
-    "result": "how the test ended",
-    "repeated_runs": "times the same test was run, since one run of a generative system proves little",
-    "data_sources": "data the system reads",
-    "access_reviewed": "who and what can reach that data was reviewed",
-    "retention_days": "how long inputs and outputs are kept",
-    "vendor_training_blocked": "the vendor cannot train models on the bank's data. Not checked for systems built in house",
-    "obligations": "laws and rules that apply",
-    "outputs_tested": "outputs were tested against them",
-    "provider": "the vendor",
-    "incident_notice_hours": "hours the vendor has to report an incident",
-    "change_notice_days": "days of notice before the vendor changes the service",
-    "seconds_to_stop": "time from the stop order to the last action",
-    "fallback": "how the work continues without the system",
-    "threats_tested": "attacks that were tried",
-    "measures": "what is monitored",
-    "alert_threshold": "the level that raises an alert",
-    "breaches_escalated": "every breach was escalated. Also `true` when there were none",
-    "cases_run": "hostile or unusual cases tried",
-    "decisions_sampled": "past decisions picked for the test",
-    "decisions_rebuilt": "how many could be fully reconstructed from records alone",
-    "independent_of_builders": "the auditors did not build or validate the system",
-    "overdue_findings": "audit findings past their due date",
-    "reported_to": "the committee or executive",
-    "matches_inventory": "the report lists the same systems as the inventory",
-}
 
 
 def _field(field: Field) -> str:
@@ -137,9 +100,9 @@ def render() -> str:
         "| ID | Record | Status | When |\n|---|---|---|---|\n"
     )
     for check in CROSS_CHECKS:
-        text += f"| {check.id} | `{check.kind}` | `{check.status}` | {check.summary} |\n"
+        text += f"| {check.id} | {', '.join(f'`{kind}`' for kind in check.kinds)} | `{check.status}` | {check.summary} |\n"
     return text + (
-        "\nAgent identity, delegation and signing belong to component 2.11 and are not assessed.\n"
+        "\nThe OCC mentions agent identity under components 2.9, 2.10 and 2.11, and delegation under 2.10. It does not name signing. None of the three is assessed. The report marks this on 2.11.\n"
     )
 
 

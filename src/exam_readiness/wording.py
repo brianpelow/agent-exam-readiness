@@ -2,29 +2,37 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Sequence
 
-from .assess import GAPS, Assessment, SystemResult
+from .assess import GAPS, TEST_FAILED, Assessment, SystemResult
 from .inventory import Freshness
 
 FRAMEWORK = "OCC Bulletin 2026-54, Super Intelligence: Supervisory Framework (November 4, 2026)"
 FRAMEWORK_LINK = "https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-54.html"
 
+FRAMEWORK_EDITION = "2026-11-04"
+DUE_SOON_DAYS = 90
+
 LIMITS = (
-    "The OCC wrote this framework for its examiners. It creates no supervisory expectations, "
-    "and the OCC does not expect banks to use it to assess themselves.",
-    "The tier rules and the evidence list are this project's reading. The OCC "
-    "publishes no tier formula and no evidence checklist.",
-    "The tool checks what each evidence record states. It does not open links or judge whether a "
-    "source document is accurate.",
+    "The OCC wrote this framework for its examiners. It sets no supervisory expectations and "
+    "does not expect banks to use it. The tier rules and evidence list are this project's own.",
+    "The bank typed in everything here: the seven factors, the last change date and each record. "
+    "The tier is only as good as those answers. Links were not opened.",
+    "Agent identity, delegation and signing are not assessed for any system, even where "
+    "Cybersecurity shows Ready.",
     "No gaps means a complete, current record for everything these rules ask of that system. It "
     "does not make the system safe or predict an examiner's view.",
 )
 
 STATUS_MEANINGS = (
-    ("failed", "the record shows the control did not hold"),
-    ("missing", "there is no record"),
-    ("stale", "the record is too old, or from before the last material change"),
+    (
+        "failed",
+        "the record shows the control did not hold. Decide whether the system keeps running "
+        "while it is fixed",
+    ),
+    ("missing", "there is no record. If asked today, the bank has nothing to show"),
+    ("stale", "the record is too old, or describes the system before its last material change"),
     ("thin", "the record leaves something out"),
 )
 
@@ -42,11 +50,65 @@ def headline(assessment: Assessment) -> str:
     return f"{attention} of {total} systems need attention"
 
 
+def _verb(count: int, one: str, many: str) -> str:
+    return f"{count} system {one}" if count == 1 else f"{count} systems {many}"
+
+
+def decisions(assessment: Assessment) -> str:
+    """What the reader has to decide, in one short paragraph."""
+    systems = assessment.systems
+    failed = sum(s.count("failed") > 0 for s in systems)
+    conflict = sum(s.comparison == "bank_less_strict" for s in systems)
+    undecided = sum(s.comparison == "undecided" for s in systems)
+    unset = sum(s.comparison == "not_declared" for s in systems)
+    gaps = sum(s.count(status) for s in systems for status in ("missing", "stale", "thin"))
+    said = []
+    if failed:
+        said.append(f"{_verb(failed, 'has', 'have')} a failed control.")
+    if conflict:
+        said.append(
+            f"{_verb(conflict, 'is', 'are')} rated less strictly than these rules allow, and "
+            "someone has to settle the rating."
+        )
+    if undecided:
+        said.append(f"{_verb(undecided, 'needs', 'need')} a person to decide the tier.")
+    if unset:
+        said.append(f"{_verb(unset, 'has', 'have')} no tier from the bank.")
+    if gaps:
+        other = "The other gaps are" if said else "The gaps are"
+        said.append(f"{other} missing, old or incomplete records for the owners named below.")
+    return " ".join(said)
+
+
+def _allowed(result: SystemResult) -> str:
+    """The tiers an undecided system could be, or nothing when it could be any."""
+    tiers = [str(n) for n in range(result.tier.strictest, result.tier.loosest + 1)]
+    return "" if len(tiers) == 4 else joined(tiers, "or")
+
+
 def rules_tier(result: SystemResult) -> str:
     if result.tier.tier:
         return str(result.tier.tier)
-    allowed = [str(n) for n in range(result.tier.strictest, result.tier.loosest + 1)]
-    return "Undecided" if len(allowed) == 4 else f"Undecided ({joined(allowed, 'or')})"
+    allowed = _allowed(result)
+    return f"Undecided ({allowed})" if allowed else "Undecided"
+
+
+def tier_question(result: SystemResult) -> tuple[str, str] | None:
+    """A label and a sentence when the tier itself needs attention."""
+    bank, allowed = result.system.declared_tier, _allowed(result)
+    if result.comparison == "bank_less_strict":
+        if result.tier.tier:
+            return "Tier conflict", f"the bank says {bank}, these rules say {result.tier.tier}"
+        return (
+            "Tier conflict",
+            f"the bank says {bank}, these rules allow only {allowed}. A person must decide",
+        )
+    if result.comparison == "undecided":
+        limit = f"these rules allow {allowed}" if allowed else "these rules cannot narrow it"
+        return "Tier undecided", f"{limit}. A person must decide"
+    if result.comparison == "not_declared":
+        return "No bank tier", f"these rules say {result.tier.tier}"
+    return None
 
 
 def tier_sentence(result: SystemResult) -> str:
@@ -56,12 +118,23 @@ def tier_sentence(result: SystemResult) -> str:
     if tier.tier:
         agrees = tier.tier == bank
         return f"{says} The rules agree." if agrees else f"{says} The rules give Tier {tier.tier}."
-    allowed = [str(n) for n in range(tier.strictest, tier.loosest + 1)]
+    allowed = _allowed(result)
     if result.comparison == "settled_by_bank":
         return f"{says} The rules cannot decide, and a current risk assessment settles it."
-    if len(allowed) == 4:
+    if not allowed:
         return f"{says} The rules cannot decide or narrow the tier."
-    return f"{says} The rules cannot decide, but allow only Tier {joined(allowed, 'or')}."
+    return f"{says} The rules cannot decide, but allow only Tier {allowed}."
+
+
+def due_soon(result: SystemResult, assessment: Assessment) -> str:
+    """One line on evidence about to expire, or nothing."""
+    due = result.due_by(assessment.as_of + dt.timedelta(days=DUE_SOON_DAYS))
+    if not due:
+        return ""
+    first = due[0].expires_on
+    if len(due) == 1:
+        return f"{due[0].title.lower()} on {first}"
+    return f"{len(due)} records, the first on {first}"
 
 
 def freshness_sentence(freshness: Freshness) -> str:
@@ -73,17 +146,16 @@ def freshness_sentence(freshness: Freshness) -> str:
 
 
 def gap_titles(result: SystemResult) -> dict[str, list[str]]:
-    """Titles of the evidence behind each kind of gap, worst first."""
-    return {
-        status: [
-            item.title.lower()
-            for c in result.components
-            for item in c.items
-            if item.status == status
-        ]
-        for status in GAPS
-        if result.count(status)
-    }
+    """The evidence behind each kind of gap, worst first. Failures carry their reason."""
+    named: dict[str, list[str]] = {}
+    for component in result.components:
+        for item in component.items:
+            title = item.title.lower()
+            why = [reason for reason in item.failures if reason != TEST_FAILED]
+            if why:
+                title = f"{title} ({'; '.join(why)})"
+            named.setdefault(item.status, []).append(title)
+    return {status: named[status] for status in GAPS if status in named}
 
 
 def gap_counts(result: SystemResult) -> str:

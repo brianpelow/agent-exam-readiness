@@ -8,6 +8,7 @@ does not exist is reported with its location like any other mistake.
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import yaml
@@ -46,8 +47,8 @@ def _refuse(message: str, at: yaml.Event | yaml.Node) -> None:
     raise yaml.MarkedYAMLError(problem=message, problem_mark=at.start_mark)
 
 
-def read_yaml(path: Path, label: str) -> object:
-    """Parse one file, or raise InputError naming the file by `label` and the line."""
+def read_yaml(path: Path, label: str) -> tuple[object, str]:
+    """One file's content and its SHA-256, or InputError naming it by `label` and the line."""
 
     def fail(message: str) -> InputError:
         return InputError([Problem(label, message)])
@@ -66,7 +67,8 @@ def read_yaml(path: Path, label: str) -> object:
     except UnicodeDecodeError as error:
         raise fail("is not UTF-8 text") from error
     try:
-        return yaml.load(text, Loader=_StrictLoader)
+        data = yaml.load(text, Loader=_StrictLoader)  # noqa: S506 - built on SafeLoader
+        return data, hashlib.sha256(raw).hexdigest()
     except yaml.MarkedYAMLError as error:
         mark = error.problem_mark
         line = f"line {mark.line + 1}: " if mark else ""
