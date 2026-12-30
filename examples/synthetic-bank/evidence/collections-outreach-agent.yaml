@@ -1,0 +1,81 @@
+# Synthetic evidence. Early-stage evidence for a system that no tier rule decides.
+records:
+  - kind: purpose_statement
+    date: 2026-10-05
+    performed_by: Business owner
+    source: https://example.com/bank/collections-outreach-agent/purpose-statement
+    permitted_uses: [Send payment reminders]
+    prohibited_actions: [Negotiate terms]
+    escalation_trigger: Any mention of hardship
+
+  - kind: risk_assessment
+    date: 2026-10-05
+    performed_by: Model Risk Management
+    source: https://example.com/bank/collections-outreach-agent/risk-assessment
+    assessed_tier: 3
+    rationale: Reminders only
+
+  - kind: oversight_review
+    date: 2026-10-05
+    performed_by: Operational Risk
+    source: https://example.com/bank/collections-outreach-agent/oversight-review
+    reviewer_role: Collections manager
+    can_stop_system: true
+    overrides_logged: true
+
+  - kind: approval
+    date: 2026-10-05
+    performed_by: Technology Risk Committee
+    source: https://example.com/bank/collections-outreach-agent/approval
+    approved_by: Technology Risk Committee
+    approved: true
+
+  - kind: validation
+    date: 2026-10-05
+    performed_by: Model Validation
+    source: https://example.com/bank/collections-outreach-agent/validation
+    result: pass
+    repeated_runs: 20
+
+  - kind: data_review
+    date: 2026-10-05
+    performed_by: Data Governance
+    source: https://example.com/bank/collections-outreach-agent/data-review
+    data_sources: [Account balances, Contact details]
+    access_reviewed: true
+
+  - kind: privacy_review
+    date: 2026-10-05
+    performed_by: Privacy Office
+    source: https://example.com/bank/collections-outreach-agent/privacy-review
+    retention_days: 90
+    vendor_training_blocked: true
+
+  - kind: compliance_review
+    date: 2026-10-05
+    performed_by: Compliance
+    source: https://example.com/bank/collections-outreach-agent/compliance-review
+    obligations: [Debt collection rules]
+    outputs_tested: true
+
+  - kind: vendor_review
+    date: 2026-10-05
+    performed_by: Third-Party Risk
+    source: https://example.com/bank/collections-outreach-agent/vendor-review
+    provider: Example Vendor
+    incident_notice_hours: 24
+    change_notice_days: 30
+
+  - kind: security_test
+    date: 2026-10-05
+    performed_by: Security Testing
+    source: https://example.com/bank/collections-outreach-agent/security-test
+    result: pass
+    threats_tested: [prompt_injection]
+
+  - kind: management_report
+    date: 2026-10-05
+    performed_by: Operational Risk
+    source: https://example.com/bank/collections-outreach-agent/management-report
+    reported_to: Risk Committee
+    matches_inventory: true

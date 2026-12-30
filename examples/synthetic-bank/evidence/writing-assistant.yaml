@@ -1,0 +1,59 @@
+# Synthetic evidence. Tier 4 asks for a shorter list.
+records:
+  - kind: purpose_statement
+    date: 2026-03-17
+    performed_by: Business owner
+    source: https://example.com/bank/writing-assistant/purpose-statement
+    permitted_uses: [Draft internal messages]
+    prohibited_actions: [Paste customer data]
+    escalation_trigger: Any customer data in a prompt
+
+  - kind: risk_assessment
+    date: 2026-03-17
+    performed_by: Model Risk Management
+    source: https://example.com/bank/writing-assistant/risk-assessment
+    assessed_tier: 4
+    rationale: No bank data and no action
+
+  - kind: approval
+    date: 2026-03-17
+    performed_by: Technology Risk Committee
+    source: https://example.com/bank/writing-assistant/approval
+    approved_by: Technology Risk Committee
+    approved: true
+
+  - kind: data_review
+    date: 2026-03-17
+    performed_by: Data Governance
+    source: https://example.com/bank/writing-assistant/data-review
+    data_sources: [Text typed by the employee]
+    access_reviewed: true
+
+  - kind: privacy_review
+    date: 2026-03-17
+    performed_by: Privacy Office
+    source: https://example.com/bank/writing-assistant/privacy-review
+    retention_days: 30
+    vendor_training_blocked: true
+
+  - kind: vendor_review
+    date: 2026-03-17
+    performed_by: Third-Party Risk
+    source: https://example.com/bank/writing-assistant/vendor-review
+    provider: Example Vendor
+    incident_notice_hours: 24
+    change_notice_days: 30
+
+  - kind: security_test
+    date: 2026-03-17
+    performed_by: Security Testing
+    source: https://example.com/bank/writing-assistant/security-test
+    result: pass
+    threats_tested: [prompt_injection, excessive_permissions]
+
+  - kind: management_report
+    date: 2026-03-17
+    performed_by: Operational Risk
+    source: https://example.com/bank/writing-assistant/management-report
+    reported_to: Risk Committee
+    matches_inventory: true
