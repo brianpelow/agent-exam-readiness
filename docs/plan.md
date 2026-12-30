@@ -1,6 +1,6 @@
 # Plan for 1.0
 
-Accepted by the owner on December 30, 2026, except the lines marked [A6] to [A8], which are proposals.
+Accepted by the owner on December 30, 2026.
 
 ## Who it is for
 
@@ -10,10 +10,10 @@ The first user is the person who has to answer for one Tier 1 AI agent at a US n
 
 | Assumption | How it will be tested |
 |---|---|
-| A bank can fill in one Tier 1 system from records it already has | Time three people outside this project doing it, with no help. [A6] It passes at one working day or less per system. Then time one renewal after a material change |
+| A bank can fill in one Tier 1 system from records it already has | Time three people outside this project doing it, with no help. It passes at one working day or less per system. Then time one renewal after a material change |
 | The findings are news to them | Ask which gaps they already knew about |
 | The rules read the OCC's tier profiles fairly | Ask a model risk or audit professional to challenge each rule |
-| An executive can act on page one alone | Ask what they would do next after two minutes with it. [A6] It passes when two of three name the right next step unprompted |
+| An executive can act on page one alone | Ask what they would do next after two minutes with it. It passes when two of three name the right next step unprompted |
 
 ## Success
 
@@ -32,13 +32,13 @@ Archive the project if any of these happens:
 - The rules fall more than 90 days behind a revision of the framework
 - The three practitioners reject most of the findings
 
-If fewer than three have run it by March 31, 2027, add nothing new and decide within 30 days whether to change the first user or archive it. If they reject more than 20 percent of the findings but not most, fix the rejected rules and test again first. [A7] If fewer than two of the three find a gap they did not know about, add nothing new and decide within 30 days whether to change the problem or archive it.
+If fewer than three have run it by March 31, 2027, add nothing new and decide within 30 days whether to change the first user or archive it. If they reject more than 20 percent of the findings but not most, fix the rejected rules and test again first. If fewer than two of the three find a gap they did not know about, add nothing new and decide within 30 days whether to change the problem or archive it.
 
-[A6] If either timed test misses its mark, simplify the records or page one and test again before adding anything new.
+If either timed test misses its mark, simplify the records or page one and test again before adding anything new.
 
 ## How practitioners take part
 
-[A8] Through the "Trial result" issue form, which asks for the time taken, the gaps that were new and the findings they reject. It warns against posting real system names or gaps. The owner invites the three people himself.
+Through the "Trial result" issue form, which asks for the time taken, the gaps that were new and the findings they reject. It warns against posting real system names or gaps. The owner invites the three people himself.
 
 ## Support
 
