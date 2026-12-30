@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import io
 import sys
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from .inventory import load_inventory
 
 EXIT_OK = 0
 EXIT_INPUT = 2
+MAX_SHOWN = 50
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -33,10 +35,15 @@ def _validate(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="backslashreplace")
     args = _parser().parse_args(argv)
     try:
         return _validate(args)
     except InputError as error:
-        for problem in error.problems:
+        for problem in error.problems[:MAX_SHOWN]:
             print(problem, file=sys.stderr)
+        if len(error.problems) > MAX_SHOWN:
+            print(f"and {len(error.problems) - MAX_SHOWN} more problems", file=sys.stderr)
         return EXIT_INPUT

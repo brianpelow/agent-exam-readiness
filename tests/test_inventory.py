@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import datetime as dt
+import os
 
 import pytest
+import yaml
 from conftest import inventory, system
 
 from exam_readiness.errors import InputError
@@ -89,11 +91,6 @@ def test_a_date_must_be_a_plain_calendar_date(write, value):
     ]
 
 
-def test_an_unquoted_timestamp_is_not_a_date(write):
-    text = "format: 1\ninstitution: B\nsynthetic: true\nsystems: 2026-06-01 10:00:00\n"
-    assert problems(write(text)) == ["systems: must be a list"]
-
-
 def test_a_repeated_key_is_refused_instead_of_the_last_one_winning(write):
     assert problems(write("format: 1\nformat: 1\n")) == [
         "inventory.yaml: line 2: 'format' appears twice"
@@ -116,7 +113,7 @@ def test_an_unknown_format_version_is_refused(write):
 
 
 def test_a_missing_file_is_an_input_error(tmp_path):
-    assert problems(tmp_path / "nope.yaml") == ["nope.yaml: cannot be read"]
+    assert problems(tmp_path / "nope.yaml") == ["nope.yaml: is not a readable file"]
 
 
 def test_an_oversized_file_is_refused(write):
@@ -131,3 +128,122 @@ def test_bytes_that_are_not_text_are_refused(tmp_path):
 
 def test_deep_nesting_is_an_input_error(write):
     assert problems(write("[" * 5000 + "]" * 5000)) == ["inventory.yaml: nested too deeply"]
+
+
+# The remaining tests come from the independent review of batch 1.
+
+
+def as_typed(write, old: str, new: str):
+    """The valid inventory as a person would type it, with one edit."""
+    text = yaml.safe_dump(inventory(), sort_keys=False).replace("'2026-06-01'", "2026-06-01")
+    assert text.count(old) == 1
+    return write(text.replace(old, new))
+
+
+def test_an_unquoted_date_loads(write):
+    loaded = load_inventory(as_typed(write, "synthetic: true", "synthetic: false"))
+    assert loaded.synthetic is False
+    assert loaded.systems[0].last_material_change == dt.date(2026, 6, 1)
+
+
+@pytest.mark.parametrize("typed", ["2026-02-30", "2026-06-01 10:00:00", "2026-6-1"])
+def test_an_unquoted_bad_date_names_the_field(write, typed):
+    assert problems(as_typed(write, "2026-06-01", typed)) == [
+        "systems[0].last_material_change: must be a date written YYYY-MM-DD"
+    ]
+
+
+def test_a_merge_key_cannot_hide_a_second_tier(write):
+    path = as_typed(write, "declared_tier: 3", "declared_tier: 3\n  <<: {declared_tier: 1}")
+    assert len(problems(path)) == 1
+    assert "merge keys are not accepted" in problems(path)[0]
+
+
+@pytest.mark.parametrize(
+    "value", ["!!bool abc", "!!int ''", "!!timestamp abc", "!!map [a]", "!x 1"]
+)
+def test_explicit_tags_are_refused_without_a_crash(write, value):
+    assert "tags are not accepted" in problems(as_typed(write, "true", value))[0]
+
+
+def test_a_field_name_that_is_not_text_is_refused(write):
+    assert problems(write("? [a]\n: 1\n")) == [
+        "inventory.yaml: line 1: field names must be plain text"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ({"kind": "robot"}, "systems[0].kind: must be one of agent, generative"),
+        ({"declared_tier": 0}, "systems[0].declared_tier: must be a whole number from 1 to 4"),
+        ({"declared_tier": 5}, "systems[0].declared_tier: must be a whole number from 1 to 4"),
+        ({"owner": 7}, "systems[0].owner: must be text"),
+        ({"owner": "  "}, "systems[0].owner: must be text"),
+        ({"owner": "A\u200b"}, "systems[0].owner: contains characters that cannot be printed"),
+        ({"owner": "\x1b[31m"}, "systems[0].owner: contains characters that cannot be printed"),
+        ({"id": "memo-helper\n"}, "systems[0].id: must be lower-case words joined by hyphens"),
+    ],
+)
+def test_a_bad_system_field_is_refused(write, change, expected):
+    assert problems(write(inventory(system(**change)))) == [expected]
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ({"synthetic": "yes"}, "synthetic: must be true or false"),
+        ({"extra": 1}, "extra: unknown field"),
+        ({"freshness": {"tier1": 3}}, "freshness.tier1: unknown field"),
+        (
+            {"freshness": {"other_months": 0}},
+            "freshness.other_months: must be a whole number from 1 to 60",
+        ),
+        ({"format": True}, "format: must be 1"),
+        ({"format": 1.0}, "format: must be 1"),
+        ({"systems": ["x"]}, "systems[0]: must be a set of named fields"),
+    ],
+)
+def test_a_bad_top_level_field_is_refused(write, change, expected):
+    assert problems(write(inventory(**change))) == [expected]
+
+
+def test_factors_must_be_named_fields(write):
+    item = system()
+    item["factors"] = 3
+    assert problems(write(inventory(item))) == ["systems[0].factors: must be a set of named fields"]
+
+
+def test_an_unknown_factor_is_refused(write):
+    assert problems(write(inventory(system(factors={"speed": "fast"})))) == [
+        "systems[0].factors.speed: unknown field"
+    ]
+
+
+def test_an_empty_list_is_reported_beside_other_problems(write):
+    assert problems(write("format: 1\nsynthetic: true\nsystems: []\n")) == [
+        "institution: required",
+        "systems: must list at least one system",
+    ]
+
+
+def test_the_evidence_file_name_is_kept(write):
+    loaded = load_inventory(write(inventory(system(evidence="evidence/memo.yaml"))))
+    assert loaded.systems[0].evidence == "evidence/memo.yaml"
+
+
+def test_a_line_break_inside_text_becomes_a_space(write):
+    loaded = load_inventory(write(inventory(institution="Example\nBank")))
+    assert loaded.institution == "Example Bank"
+
+
+def test_a_long_list_is_refused_before_it_is_read(write):
+    path = write("format: 1\ninstitution: B\nsynthetic: true\nsystems: [" + "1," * 1001 + "]\n")
+    assert problems(path) == ["systems: must list at most 1000 systems"]
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs named pipes")
+def test_a_pipe_is_refused_instead_of_waiting_forever(tmp_path):
+    path = tmp_path / "pipe"
+    os.mkfifo(path)
+    assert problems(path) == ["pipe: is not a readable file"]

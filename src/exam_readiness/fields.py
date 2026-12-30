@@ -13,9 +13,7 @@ _MISSING = object()
 
 
 def parse_date(value: object) -> dt.date | None:
-    """A calendar date, from YAML's own date type or YYYY-MM-DD text."""
-    if isinstance(value, dt.date) and not isinstance(value, dt.datetime):
-        return value
+    """A calendar date from YYYY-MM-DD text, or None."""
     if isinstance(value, str) and _DATE.fullmatch(value):
         try:
             return dt.date.fromisoformat(value)
@@ -56,10 +54,14 @@ class Fields:
         value = self.raw(name, required)
         if value is None:
             return ""
-        if not isinstance(value, str) or not value.strip():
+        joined = " ".join(value.split()) if isinstance(value, str) else ""
+        if not joined:
             self.fail(name, "must be text")
             return ""
-        return value.strip()
+        if not joined.isprintable():
+            self.fail(name, "contains characters that cannot be printed")
+            return ""
+        return joined
 
     def choice(self, name: str, allowed: Collection[str], required: bool = True) -> str:
         value = self.raw(name, required)
@@ -70,15 +72,13 @@ class Fields:
             return ""
         return value
 
-    def number(
-        self, name: str, low: int, high: int, default: int | None = None, required: bool = True
-    ) -> int | None:
-        value = self.raw(name, required and default is None)
+    def optional_number(self, name: str, low: int, high: int) -> int | None:
+        value = self.raw(name, required=False)
         if value is None:
-            return default
+            return None
         if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
             self.fail(name, f"must be a whole number from {low} to {high}")
-            return default
+            return None
         return value
 
     def flag(self, name: str) -> bool:
