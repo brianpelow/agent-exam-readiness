@@ -1,0 +1,2307 @@
+{
+  "report_format": 1,
+  "tool": {
+    "name": "agent-exam-readiness",
+    "version": "0.1.0"
+  },
+  "framework": {
+    "name": "OCC Bulletin 2026-54, Super Intelligence: Supervisory Framework (November 4, 2026)",
+    "link": "https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-54.html"
+  },
+  "limits": [
+    "The OCC wrote this framework for its examiners. It creates no supervisory expectations, and the OCC does not expect banks to use it to assess themselves.",
+    "The tier rules, the evidence list and the time limits are this project's reading. The OCC publishes no tier formula and no evidence checklist.",
+    "The tool checks what each evidence record states. It does not open links or judge whether a source document is accurate.",
+    "A system with no gaps has complete, current records. That does not make it safe, and it does not predict an examiner's view."
+  ],
+  "institution": "Example Bank (synthetic)",
+  "synthetic": true,
+  "as_of": "2026-12-30",
+  "freshness_months": {
+    "tier_1": 6,
+    "other": 12
+  },
+  "summary": {
+    "systems": 6,
+    "needing_attention": 4,
+    "tier_conflicts": 2,
+    "undecided": 1,
+    "not_declared": 0,
+    "failed": 3,
+    "missing": 8,
+    "stale": 10,
+    "thin": 1
+  },
+  "systems": [
+    {
+      "id": "fraud-hold-agent",
+      "name": "Fraud hold release agent",
+      "kind": "agent",
+      "owner": "Head of Fraud Operations",
+      "purpose": "Releases card holds when fraud signals clear.",
+      "last_material_change": "2026-07-20",
+      "needs_attention": true,
+      "bank_tier": 1,
+      "rules_tier": 1,
+      "rules_range": [
+        1,
+        1
+      ],
+      "rule": "TIER-1",
+      "decided_by": [
+        "decision_consequence",
+        "reversibility",
+        "impact",
+        "autonomy"
+      ],
+      "blocked_by": {},
+      "comparison": "agree",
+      "checked_as_tier": 1,
+      "factors": {
+        "decision_consequence": "direct_action",
+        "reversibility": "irreversible",
+        "impact": "high",
+        "autonomy": "partly_autonomous",
+        "data_sensitivity": "customer_or_financial",
+        "explainability": "traceable",
+        "provenance": "in_house"
+      },
+      "components": [
+        {
+          "id": "2.1",
+          "name": "Defined purpose and permitted use",
+          "pillars": [
+            "Purpose"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "purpose_statement",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Business owner",
+              "source": "https://example.com/bank/fraud-hold-agent/purpose-statement"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.2",
+          "name": "Risk classification and criticality assessment",
+          "pillars": [
+            "Risk"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "risk_assessment",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Model Risk Management",
+              "source": "https://example.com/bank/fraud-hold-agent/risk-assessment"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.3",
+          "name": "Human-in-the-loop and human-on-the-loop controls",
+          "pillars": [
+            "Control",
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "oversight_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Operational Risk",
+              "source": "https://example.com/bank/fraud-hold-agent/oversight-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.4",
+          "name": "Governance and accountability",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "approval",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Technology Risk Committee",
+              "source": "https://example.com/bank/fraud-hold-agent/approval"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.5",
+          "name": "Model risk management",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "validation",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Model Validation",
+              "source": "https://example.com/bank/fraud-hold-agent/validation"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.6",
+          "name": "Data governance",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "data_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Data Governance",
+              "source": "https://example.com/bank/fraud-hold-agent/data-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.7",
+          "name": "Privacy",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "privacy_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Privacy Office",
+              "source": "https://example.com/bank/fraud-hold-agent/privacy-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.8",
+          "name": "Compliance",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "compliance_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Compliance",
+              "source": "https://example.com/bank/fraud-hold-agent/compliance-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.9",
+          "name": "Third-party and vendor risk",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "not_applicable",
+          "evidence": [
+            {
+              "kind": "vendor_review",
+              "status": "not_applicable",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.10",
+          "name": "Operational resilience",
+          "pillars": [
+            "Resilience"
+          ],
+          "status": "failed",
+          "evidence": [
+            {
+              "kind": "shutdown_test",
+              "status": "failed",
+              "reasons": [
+                "the test failed"
+              ],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Technology Resilience",
+              "source": "https://example.com/bank/fraud-hold-agent/shutdown-test"
+            },
+            {
+              "kind": "fallback_test",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Technology Resilience",
+              "source": "https://example.com/bank/fraud-hold-agent/fallback-test"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.11",
+          "name": "Cybersecurity",
+          "pillars": [
+            "Control",
+            "Resilience"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "security_test",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Security Testing",
+              "source": "https://example.com/bank/fraud-hold-agent/security-test"
+            }
+          ],
+          "not_assessed": [
+            "agent identity",
+            "delegation",
+            "signing"
+          ]
+        },
+        {
+          "id": "2.12",
+          "name": "Performance monitoring",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "monitoring_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Model Monitoring",
+              "source": "https://example.com/bank/fraud-hold-agent/monitoring-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.13",
+          "name": "Testing",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "adversarial_test",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Security Testing",
+              "source": "https://example.com/bank/fraud-hold-agent/adversarial-test"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.14",
+          "name": "Documentation and auditability",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "failed",
+          "evidence": [
+            {
+              "kind": "decision_rebuild",
+              "status": "failed",
+              "reasons": [
+                "only 22 of 25 decisions could be rebuilt"
+              ],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Model Validation",
+              "source": "https://example.com/bank/fraud-hold-agent/decision-rebuild"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.15",
+          "name": "Internal audit and independent challenge",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "internal_audit",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Internal Audit",
+              "source": "https://example.com/bank/fraud-hold-agent/internal-audit"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.16",
+          "name": "Reporting and transparency",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "management_report",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-12",
+              "performed_by": "Operational Risk",
+              "source": "https://example.com/bank/fraud-hold-agent/management-report"
+            }
+          ],
+          "not_assessed": []
+        }
+      ]
+    },
+    {
+      "id": "collections-outreach-agent",
+      "name": "Collections outreach agent",
+      "kind": "agent",
+      "owner": "Head of Collections",
+      "purpose": "Schedules and sends payment reminders to customers.",
+      "last_material_change": "2026-09-01",
+      "needs_attention": true,
+      "bank_tier": 3,
+      "rules_tier": null,
+      "rules_range": [
+        1,
+        2
+      ],
+      "rule": "TIER-UNDECIDED",
+      "decided_by": [],
+      "blocked_by": {
+        "TIER-1": [
+          "impact"
+        ],
+        "TIER-2A": [
+          "autonomy"
+        ],
+        "TIER-2B": [
+          "decision_consequence",
+          "autonomy"
+        ],
+        "TIER-3": [
+          "decision_consequence",
+          "reversibility",
+          "autonomy",
+          "data_sensitivity"
+        ],
+        "TIER-4": [
+          "decision_consequence",
+          "autonomy",
+          "data_sensitivity"
+        ]
+      },
+      "comparison": "bank_less_strict",
+      "checked_as_tier": 1,
+      "factors": {
+        "decision_consequence": "direct_action",
+        "reversibility": "partly_reversible",
+        "impact": "moderate",
+        "autonomy": "autonomous",
+        "data_sensitivity": "customer_or_financial",
+        "explainability": "traceable",
+        "provenance": "fine_tuned_third_party"
+      },
+      "components": [
+        {
+          "id": "2.1",
+          "name": "Defined purpose and permitted use",
+          "pillars": [
+            "Purpose"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "purpose_statement",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-05",
+              "performed_by": "Business owner",
+              "source": "https://example.com/bank/collections-outreach-agent/purpose-statement"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.2",
+          "name": "Risk classification and criticality assessment",
+          "pillars": [
+            "Risk"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "risk_assessment",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-05",
+              "performed_by": "Model Risk Management",
+              "source": "https://example.com/bank/collections-outreach-agent/risk-assessment"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.3",
+          "name": "Human-in-the-loop and human-on-the-loop controls",
+          "pillars": [
+            "Control",
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "oversight_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-05",
+              "performed_by": "Operational Risk",
+              "source": "https://example.com/bank/collections-outreach-agent/oversight-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.4",
+          "name": "Governance and accountability",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "approval",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-05",
+              "performed_by": "Technology Risk Committee",
+              "source": "https://example.com/bank/collections-outreach-agent/approval"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.5",
+          "name": "Model risk management",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "validation",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-05",
+              "performed_by": "Model Validation",
+              "source": "https://example.com/bank/collections-outreach-agent/validation"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.6",
+          "name": "Data governance",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "data_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-05",
+              "performed_by": "Data Governance",
+              "source": "https://example.com/bank/collections-outreach-agent/data-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.7",
+          "name": "Privacy",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "privacy_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-05",
+              "performed_by": "Privacy Office",
+              "source": "https://example.com/bank/collections-outreach-agent/privacy-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.8",
+          "name": "Compliance",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "compliance_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-05",
+              "performed_by": "Compliance",
+              "source": "https://example.com/bank/collections-outreach-agent/compliance-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.9",
+          "name": "Third-party and vendor risk",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "vendor_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-05",
+              "performed_by": "Third-Party Risk",
+              "source": "https://example.com/bank/collections-outreach-agent/vendor-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.10",
+          "name": "Operational resilience",
+          "pillars": [
+            "Resilience"
+          ],
+          "status": "missing",
+          "evidence": [
+            {
+              "kind": "shutdown_test",
+              "status": "missing",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            },
+            {
+              "kind": "fallback_test",
+              "status": "missing",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.11",
+          "name": "Cybersecurity",
+          "pillars": [
+            "Control",
+            "Resilience"
+          ],
+          "status": "thin",
+          "evidence": [
+            {
+              "kind": "security_test",
+              "status": "thin",
+              "reasons": [
+                "threats tested does not cover excessive permissions"
+              ],
+              "notes": [],
+              "date": "2026-10-05",
+              "performed_by": "Security Testing",
+              "source": "https://example.com/bank/collections-outreach-agent/security-test"
+            }
+          ],
+          "not_assessed": [
+            "agent identity",
+            "delegation",
+            "signing"
+          ]
+        },
+        {
+          "id": "2.12",
+          "name": "Performance monitoring",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "missing",
+          "evidence": [
+            {
+              "kind": "monitoring_review",
+              "status": "missing",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.13",
+          "name": "Testing",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "missing",
+          "evidence": [
+            {
+              "kind": "adversarial_test",
+              "status": "missing",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.14",
+          "name": "Documentation and auditability",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "missing",
+          "evidence": [
+            {
+              "kind": "decision_rebuild",
+              "status": "missing",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.15",
+          "name": "Internal audit and independent challenge",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "missing",
+          "evidence": [
+            {
+              "kind": "internal_audit",
+              "status": "missing",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.16",
+          "name": "Reporting and transparency",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "management_report",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-10-05",
+              "performed_by": "Operational Risk",
+              "source": "https://example.com/bank/collections-outreach-agent/management-report"
+            }
+          ],
+          "not_assessed": []
+        }
+      ]
+    },
+    {
+      "id": "payment-release-agent",
+      "name": "Payment release agent",
+      "kind": "agent",
+      "owner": "Head of Payment Operations",
+      "purpose": "Releases outgoing commercial payments that pass screening.",
+      "last_material_change": "2026-11-16",
+      "needs_attention": true,
+      "bank_tier": 2,
+      "rules_tier": 1,
+      "rules_range": [
+        1,
+        1
+      ],
+      "rule": "TIER-1",
+      "decided_by": [
+        "decision_consequence",
+        "reversibility",
+        "impact",
+        "autonomy"
+      ],
+      "blocked_by": {},
+      "comparison": "bank_less_strict",
+      "checked_as_tier": 1,
+      "factors": {
+        "decision_consequence": "direct_action",
+        "reversibility": "irreversible",
+        "impact": "high",
+        "autonomy": "autonomous",
+        "data_sensitivity": "customer_or_financial",
+        "explainability": "partly_traceable",
+        "provenance": "vendor_service"
+      },
+      "components": [
+        {
+          "id": "2.1",
+          "name": "Defined purpose and permitted use",
+          "pillars": [
+            "Purpose"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "purpose_statement",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-12-01",
+              "performed_by": "Business owner",
+              "source": "https://example.com/bank/payment-release-agent/purpose-statement"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.2",
+          "name": "Risk classification and criticality assessment",
+          "pillars": [
+            "Risk"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "risk_assessment",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-12-02",
+              "performed_by": "Model Risk Management",
+              "source": "https://example.com/bank/payment-release-agent/risk-assessment"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.3",
+          "name": "Human-in-the-loop and human-on-the-loop controls",
+          "pillars": [
+            "Control",
+            "Oversight"
+          ],
+          "status": "stale",
+          "evidence": [
+            {
+              "kind": "oversight_review",
+              "status": "stale",
+              "reasons": [
+                "dated before the material change on 2026-11-16"
+              ],
+              "notes": [],
+              "date": "2026-09-15",
+              "performed_by": "Operational Risk",
+              "source": "https://example.com/bank/payment-release-agent/oversight-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.4",
+          "name": "Governance and accountability",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "approval",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-12-04",
+              "performed_by": "Technology Risk Committee",
+              "source": "documents/committee-minutes.txt"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.5",
+          "name": "Model risk management",
+          "pillars": [
+            "Control"
+          ],
+          "status": "stale",
+          "evidence": [
+            {
+              "kind": "validation",
+              "status": "stale",
+              "reasons": [
+                "dated before the material change on 2026-11-16"
+              ],
+              "notes": [],
+              "date": "2026-09-15",
+              "performed_by": "Model Validation",
+              "source": "https://example.com/bank/payment-release-agent/validation"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.6",
+          "name": "Data governance",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "data_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-11-24",
+              "performed_by": "Data Governance",
+              "source": "https://example.com/bank/payment-release-agent/data-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.7",
+          "name": "Privacy",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "privacy_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-11-24",
+              "performed_by": "Privacy Office",
+              "source": "https://example.com/bank/payment-release-agent/privacy-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.8",
+          "name": "Compliance",
+          "pillars": [
+            "Control"
+          ],
+          "status": "stale",
+          "evidence": [
+            {
+              "kind": "compliance_review",
+              "status": "stale",
+              "reasons": [
+                "dated before the material change on 2026-11-16"
+              ],
+              "notes": [],
+              "date": "2026-09-15",
+              "performed_by": "Compliance",
+              "source": "https://example.com/bank/payment-release-agent/compliance-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.9",
+          "name": "Third-party and vendor risk",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "vendor_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-11-20",
+              "performed_by": "Third-Party Risk",
+              "source": "https://example.com/bank/payment-release-agent/vendor-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.10",
+          "name": "Operational resilience",
+          "pillars": [
+            "Resilience"
+          ],
+          "status": "stale",
+          "evidence": [
+            {
+              "kind": "shutdown_test",
+              "status": "stale",
+              "reasons": [
+                "dated before the material change on 2026-11-16"
+              ],
+              "notes": [],
+              "date": "2026-09-15",
+              "performed_by": "Technology Resilience",
+              "source": "https://example.com/bank/payment-release-agent/shutdown-test"
+            },
+            {
+              "kind": "fallback_test",
+              "status": "stale",
+              "reasons": [
+                "dated before the material change on 2026-11-16"
+              ],
+              "notes": [],
+              "date": "2026-09-15",
+              "performed_by": "Technology Resilience",
+              "source": "https://example.com/bank/payment-release-agent/fallback-test"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.11",
+          "name": "Cybersecurity",
+          "pillars": [
+            "Control",
+            "Resilience"
+          ],
+          "status": "stale",
+          "evidence": [
+            {
+              "kind": "security_test",
+              "status": "stale",
+              "reasons": [
+                "dated before the material change on 2026-11-16"
+              ],
+              "notes": [],
+              "date": "2026-09-15",
+              "performed_by": "Security Testing",
+              "source": "https://example.com/bank/payment-release-agent/security-test"
+            }
+          ],
+          "not_assessed": [
+            "agent identity",
+            "delegation",
+            "signing"
+          ]
+        },
+        {
+          "id": "2.12",
+          "name": "Performance monitoring",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "stale",
+          "evidence": [
+            {
+              "kind": "monitoring_review",
+              "status": "stale",
+              "reasons": [
+                "dated before the material change on 2026-11-16"
+              ],
+              "notes": [],
+              "date": "2026-09-15",
+              "performed_by": "Model Monitoring",
+              "source": "https://example.com/bank/payment-release-agent/monitoring-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.13",
+          "name": "Testing",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "stale",
+          "evidence": [
+            {
+              "kind": "adversarial_test",
+              "status": "stale",
+              "reasons": [
+                "dated before the material change on 2026-11-16"
+              ],
+              "notes": [],
+              "date": "2026-09-15",
+              "performed_by": "Security Testing",
+              "source": "https://example.com/bank/payment-release-agent/adversarial-test"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.14",
+          "name": "Documentation and auditability",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "stale",
+          "evidence": [
+            {
+              "kind": "decision_rebuild",
+              "status": "stale",
+              "reasons": [
+                "dated before the material change on 2026-11-16"
+              ],
+              "notes": [],
+              "date": "2026-09-15",
+              "performed_by": "Model Validation",
+              "source": "https://example.com/bank/payment-release-agent/decision-rebuild"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.15",
+          "name": "Internal audit and independent challenge",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "missing",
+          "evidence": [
+            {
+              "kind": "internal_audit",
+              "status": "missing",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.16",
+          "name": "Reporting and transparency",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "management_report",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-12-10",
+              "performed_by": "Operational Risk",
+              "source": "https://example.com/bank/payment-release-agent/management-report"
+            }
+          ],
+          "not_assessed": []
+        }
+      ]
+    },
+    {
+      "id": "customer-email-agent",
+      "name": "Customer email agent",
+      "kind": "agent",
+      "owner": "Head of Customer Service",
+      "purpose": "Answers routine service emails while a supervisor watches the queue.",
+      "last_material_change": "2026-05-04",
+      "needs_attention": true,
+      "bank_tier": 2,
+      "rules_tier": 2,
+      "rules_range": [
+        2,
+        2
+      ],
+      "rule": "TIER-2A",
+      "decided_by": [
+        "decision_consequence",
+        "impact",
+        "autonomy"
+      ],
+      "blocked_by": {},
+      "comparison": "agree",
+      "checked_as_tier": 2,
+      "factors": {
+        "decision_consequence": "direct_action",
+        "reversibility": "partly_reversible",
+        "impact": "moderate",
+        "autonomy": "human_on_the_loop",
+        "data_sensitivity": "customer_or_financial",
+        "explainability": "traceable",
+        "provenance": "vendor_service"
+      },
+      "components": [
+        {
+          "id": "2.1",
+          "name": "Defined purpose and permitted use",
+          "pillars": [
+            "Purpose"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "purpose_statement",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Business owner",
+              "source": "https://example.com/bank/customer-email-agent/purpose-statement"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.2",
+          "name": "Risk classification and criticality assessment",
+          "pillars": [
+            "Risk"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "risk_assessment",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Model Risk Management",
+              "source": "https://example.com/bank/customer-email-agent/risk-assessment"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.3",
+          "name": "Human-in-the-loop and human-on-the-loop controls",
+          "pillars": [
+            "Control",
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "oversight_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Operational Risk",
+              "source": "https://example.com/bank/customer-email-agent/oversight-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.4",
+          "name": "Governance and accountability",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "approval",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Technology Risk Committee",
+              "source": "https://example.com/bank/customer-email-agent/approval"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.5",
+          "name": "Model risk management",
+          "pillars": [
+            "Control"
+          ],
+          "status": "stale",
+          "evidence": [
+            {
+              "kind": "validation",
+              "status": "stale",
+              "reasons": [
+                "dated 2025-11-03, over 12 months old",
+                "dated before the material change on 2026-05-04"
+              ],
+              "notes": [],
+              "date": "2025-11-03",
+              "performed_by": "Model Validation",
+              "source": "https://example.com/bank/customer-email-agent/validation"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.6",
+          "name": "Data governance",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "data_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Data Governance",
+              "source": "https://example.com/bank/customer-email-agent/data-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.7",
+          "name": "Privacy",
+          "pillars": [
+            "Control"
+          ],
+          "status": "failed",
+          "evidence": [
+            {
+              "kind": "privacy_review",
+              "status": "failed",
+              "reasons": [
+                "bank data can be used to train a vendor's model"
+              ],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Privacy Office",
+              "source": "https://example.com/bank/customer-email-agent/privacy-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.8",
+          "name": "Compliance",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "compliance_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Compliance",
+              "source": "https://example.com/bank/customer-email-agent/compliance-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.9",
+          "name": "Third-party and vendor risk",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "vendor_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Third-Party Risk",
+              "source": "https://example.com/bank/customer-email-agent/vendor-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.10",
+          "name": "Operational resilience",
+          "pillars": [
+            "Resilience"
+          ],
+          "status": "missing",
+          "evidence": [
+            {
+              "kind": "shutdown_test",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Technology Resilience",
+              "source": "https://example.com/bank/customer-email-agent/shutdown-test"
+            },
+            {
+              "kind": "fallback_test",
+              "status": "missing",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.11",
+          "name": "Cybersecurity",
+          "pillars": [
+            "Control",
+            "Resilience"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "security_test",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Security Testing",
+              "source": "https://example.com/bank/customer-email-agent/security-test"
+            }
+          ],
+          "not_assessed": [
+            "agent identity",
+            "delegation",
+            "signing"
+          ]
+        },
+        {
+          "id": "2.12",
+          "name": "Performance monitoring",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "monitoring_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Model Monitoring",
+              "source": "https://example.com/bank/customer-email-agent/monitoring-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.13",
+          "name": "Testing",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "adversarial_test",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Security Testing",
+              "source": "https://example.com/bank/customer-email-agent/adversarial-test"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.14",
+          "name": "Documentation and auditability",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "decision_rebuild",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Model Validation",
+              "source": "https://example.com/bank/customer-email-agent/decision-rebuild"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.15",
+          "name": "Internal audit and independent challenge",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "internal_audit",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Internal Audit",
+              "source": "https://example.com/bank/customer-email-agent/internal-audit"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.16",
+          "name": "Reporting and transparency",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "management_report",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-06-16",
+              "performed_by": "Operational Risk",
+              "source": "https://example.com/bank/customer-email-agent/management-report"
+            }
+          ],
+          "not_assessed": []
+        }
+      ]
+    },
+    {
+      "id": "credit-memo-summarizer",
+      "name": "Credit memo summarizer",
+      "kind": "generative",
+      "owner": "Head of Commercial Credit",
+      "purpose": "Summarizes borrower documents for an analyst who writes the memo.",
+      "last_material_change": "2026-03-09",
+      "needs_attention": false,
+      "bank_tier": 3,
+      "rules_tier": 3,
+      "rules_range": [
+        3,
+        3
+      ],
+      "rule": "TIER-3",
+      "decided_by": [
+        "decision_consequence",
+        "reversibility",
+        "autonomy",
+        "data_sensitivity"
+      ],
+      "blocked_by": {},
+      "comparison": "agree",
+      "checked_as_tier": 3,
+      "factors": {
+        "decision_consequence": "decision_support",
+        "reversibility": "reversible",
+        "impact": "low",
+        "autonomy": "human_in_the_loop",
+        "data_sensitivity": "limited",
+        "explainability": "traceable",
+        "provenance": "in_house"
+      },
+      "components": [
+        {
+          "id": "2.1",
+          "name": "Defined purpose and permitted use",
+          "pillars": [
+            "Purpose"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "purpose_statement",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Business owner",
+              "source": "https://example.com/bank/credit-memo-summarizer/purpose-statement"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.2",
+          "name": "Risk classification and criticality assessment",
+          "pillars": [
+            "Risk"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "risk_assessment",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Model Risk Management",
+              "source": "https://example.com/bank/credit-memo-summarizer/risk-assessment"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.3",
+          "name": "Human-in-the-loop and human-on-the-loop controls",
+          "pillars": [
+            "Control",
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "oversight_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Operational Risk",
+              "source": "https://example.com/bank/credit-memo-summarizer/oversight-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.4",
+          "name": "Governance and accountability",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "approval",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Technology Risk Committee",
+              "source": "documents/committee-minutes.txt"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.5",
+          "name": "Model risk management",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "validation",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Model Validation",
+              "source": "https://example.com/bank/credit-memo-summarizer/validation"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.6",
+          "name": "Data governance",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "data_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Data Governance",
+              "source": "https://example.com/bank/credit-memo-summarizer/data-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.7",
+          "name": "Privacy",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "privacy_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Privacy Office",
+              "source": "https://example.com/bank/credit-memo-summarizer/privacy-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.8",
+          "name": "Compliance",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "compliance_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Compliance",
+              "source": "https://example.com/bank/credit-memo-summarizer/compliance-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.9",
+          "name": "Third-party and vendor risk",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "not_applicable",
+          "evidence": [
+            {
+              "kind": "vendor_review",
+              "status": "not_applicable",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.10",
+          "name": "Operational resilience",
+          "pillars": [
+            "Resilience"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "shutdown_test",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Technology Resilience",
+              "source": "https://example.com/bank/credit-memo-summarizer/shutdown-test"
+            },
+            {
+              "kind": "fallback_test",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Technology Resilience",
+              "source": "https://example.com/bank/credit-memo-summarizer/fallback-test"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.11",
+          "name": "Cybersecurity",
+          "pillars": [
+            "Control",
+            "Resilience"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "security_test",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Security Testing",
+              "source": "https://example.com/bank/credit-memo-summarizer/security-test"
+            }
+          ],
+          "not_assessed": [
+            "agent identity",
+            "delegation",
+            "signing"
+          ]
+        },
+        {
+          "id": "2.12",
+          "name": "Performance monitoring",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "monitoring_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Model Monitoring",
+              "source": "https://example.com/bank/credit-memo-summarizer/monitoring-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.13",
+          "name": "Testing",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "adversarial_test",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Security Testing",
+              "source": "https://example.com/bank/credit-memo-summarizer/adversarial-test"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.14",
+          "name": "Documentation and auditability",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "decision_rebuild",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Model Validation",
+              "source": "https://example.com/bank/credit-memo-summarizer/decision-rebuild"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.15",
+          "name": "Internal audit and independent challenge",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "internal_audit",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Internal Audit",
+              "source": "https://example.com/bank/credit-memo-summarizer/internal-audit"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.16",
+          "name": "Reporting and transparency",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "management_report",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-05-19",
+              "performed_by": "Operational Risk",
+              "source": "https://example.com/bank/credit-memo-summarizer/management-report"
+            }
+          ],
+          "not_assessed": []
+        }
+      ]
+    },
+    {
+      "id": "writing-assistant",
+      "name": "Internal writing assistant",
+      "kind": "generative",
+      "owner": "Head of Workplace Technology",
+      "purpose": "Helps employees draft internal messages. No customer data allowed.",
+      "last_material_change": "2026-02-02",
+      "needs_attention": false,
+      "bank_tier": 4,
+      "rules_tier": 4,
+      "rules_range": [
+        4,
+        4
+      ],
+      "rule": "TIER-4",
+      "decided_by": [
+        "decision_consequence",
+        "autonomy",
+        "data_sensitivity"
+      ],
+      "blocked_by": {},
+      "comparison": "agree",
+      "checked_as_tier": 4,
+      "factors": {
+        "decision_consequence": "information_only",
+        "reversibility": "reversible",
+        "impact": "low",
+        "autonomy": "human_controlled",
+        "data_sensitivity": "none",
+        "explainability": "partly_traceable",
+        "provenance": "vendor_service"
+      },
+      "components": [
+        {
+          "id": "2.1",
+          "name": "Defined purpose and permitted use",
+          "pillars": [
+            "Purpose"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "purpose_statement",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-03-17",
+              "performed_by": "Business owner",
+              "source": "https://example.com/bank/writing-assistant/purpose-statement"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.2",
+          "name": "Risk classification and criticality assessment",
+          "pillars": [
+            "Risk"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "risk_assessment",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-03-17",
+              "performed_by": "Model Risk Management",
+              "source": "https://example.com/bank/writing-assistant/risk-assessment"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.3",
+          "name": "Human-in-the-loop and human-on-the-loop controls",
+          "pillars": [
+            "Control",
+            "Oversight"
+          ],
+          "status": "not_expected",
+          "evidence": [
+            {
+              "kind": "oversight_review",
+              "status": "not_expected",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.4",
+          "name": "Governance and accountability",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "approval",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-03-17",
+              "performed_by": "Technology Risk Committee",
+              "source": "https://example.com/bank/writing-assistant/approval"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.5",
+          "name": "Model risk management",
+          "pillars": [
+            "Control"
+          ],
+          "status": "not_expected",
+          "evidence": [
+            {
+              "kind": "validation",
+              "status": "not_expected",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.6",
+          "name": "Data governance",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "data_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-03-17",
+              "performed_by": "Data Governance",
+              "source": "https://example.com/bank/writing-assistant/data-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.7",
+          "name": "Privacy",
+          "pillars": [
+            "Control"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "privacy_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-03-17",
+              "performed_by": "Privacy Office",
+              "source": "https://example.com/bank/writing-assistant/privacy-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.8",
+          "name": "Compliance",
+          "pillars": [
+            "Control"
+          ],
+          "status": "not_expected",
+          "evidence": [
+            {
+              "kind": "compliance_review",
+              "status": "not_expected",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.9",
+          "name": "Third-party and vendor risk",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "vendor_review",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-03-17",
+              "performed_by": "Third-Party Risk",
+              "source": "https://example.com/bank/writing-assistant/vendor-review"
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.10",
+          "name": "Operational resilience",
+          "pillars": [
+            "Resilience"
+          ],
+          "status": "not_expected",
+          "evidence": [
+            {
+              "kind": "shutdown_test",
+              "status": "not_expected",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            },
+            {
+              "kind": "fallback_test",
+              "status": "not_expected",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.11",
+          "name": "Cybersecurity",
+          "pillars": [
+            "Control",
+            "Resilience"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "security_test",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-03-17",
+              "performed_by": "Security Testing",
+              "source": "https://example.com/bank/writing-assistant/security-test"
+            }
+          ],
+          "not_assessed": [
+            "agent identity",
+            "delegation",
+            "signing"
+          ]
+        },
+        {
+          "id": "2.12",
+          "name": "Performance monitoring",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "not_expected",
+          "evidence": [
+            {
+              "kind": "monitoring_review",
+              "status": "not_expected",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.13",
+          "name": "Testing",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "not_expected",
+          "evidence": [
+            {
+              "kind": "adversarial_test",
+              "status": "not_expected",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.14",
+          "name": "Documentation and auditability",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "not_expected",
+          "evidence": [
+            {
+              "kind": "decision_rebuild",
+              "status": "not_expected",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.15",
+          "name": "Internal audit and independent challenge",
+          "pillars": [
+            "Assurance"
+          ],
+          "status": "not_expected",
+          "evidence": [
+            {
+              "kind": "internal_audit",
+              "status": "not_expected",
+              "reasons": [],
+              "notes": [],
+              "date": null,
+              "performed_by": null,
+              "source": null
+            }
+          ],
+          "not_assessed": []
+        },
+        {
+          "id": "2.16",
+          "name": "Reporting and transparency",
+          "pillars": [
+            "Oversight"
+          ],
+          "status": "ready",
+          "evidence": [
+            {
+              "kind": "management_report",
+              "status": "ready",
+              "reasons": [],
+              "notes": [],
+              "date": "2026-03-17",
+              "performed_by": "Operational Risk",
+              "source": "https://example.com/bank/writing-assistant/management-report"
+            }
+          ],
+          "not_assessed": []
+        }
+      ]
+    }
+  ]
+}
