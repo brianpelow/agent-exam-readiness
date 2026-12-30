@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 from collections.abc import Sequence
 
-from .assess import GAPS, TEST_FAILED, Assessment, SystemResult
+from .assess import GAPS, STATUSES, TEST_FAILED, Assessment, SystemResult
 from .inventory import Freshness
 
 FRAMEWORK = "OCC Bulletin 2026-54, Super Intelligence: Supervisory Framework (November 4, 2026)"
@@ -19,8 +19,7 @@ LIMITS = (
     "does not expect banks to use it. The tier rules and evidence list are this project's own.",
     "The bank typed in everything here: the seven factors, the last change date and each record. "
     "The tier is only as good as those answers. Links were not opened.",
-    "Agent identity, delegation and signing are not assessed for any system, even where "
-    "Cybersecurity shows Ready.",
+    "Agent identity, delegation and signing are not assessed, even where Cybersecurity is Ready.",
     "No gaps means a complete, current record for everything these rules ask of that system. It "
     "does not make the system safe or predict an examiner's view.",
 )
@@ -28,8 +27,7 @@ LIMITS = (
 STATUS_MEANINGS = (
     (
         "failed",
-        "the record shows the control did not hold. Decide whether the system keeps running "
-        "while it is fixed",
+        "the record shows the control did not hold",
     ),
     ("missing", "there is no record. If asked today, the bank has nothing to show"),
     ("stale", "the record is too old, or describes the system before its last material change"),
@@ -60,6 +58,13 @@ def decisions(assessment: Assessment) -> str:
             "whether the {} systems with a failed control keep running while they are fixed",
         ),
         (
+            sum(s.cannot_show_shutdown and not s.count("failed") for s in systems),
+            "whether the system held to Tier 1 with no current shutdown test keeps running until "
+            "it is tested",
+            "whether the {} systems held to Tier 1 with no current shutdown test keep running "
+            "until they are tested",
+        ),
+        (
             sum(s.comparison == "bank_less_strict" for s in systems),
             "which tier applies to the system the bank rates less strictly than these rules allow",
             "which tier applies to the {} systems the bank rates less strictly than these rules "
@@ -81,11 +86,14 @@ def decisions(assessment: Assessment) -> str:
     said = ""
     if yours:
         verb = "decision is" if len(yours) == 1 else "decisions are"
-        count = ("One", "Two", "Three", "Four")[len(yours) - 1]
-        said = f"{count} {verb} yours: {', and '.join(yours)}."
+        listed = ", ".join(yours[:-1]) + (", and " if yours[:-1] else "") + yours[-1]
+        count = ("One", "Two", "Three", "Four", "Five")[len(yours) - 1]
+        said = f"{count} {verb} yours: {listed}."
+    if any(s.comparison in ("bank_less_strict", "undecided") for s in systems):
+        said += " Until a tier is settled, evidence is checked at the stricter one."
     if gaps:
         said += " The owners named below close the " + ("other gaps" if yours else "gaps")
-        said += ", which are missing, old or incomplete records."
+        said += "."
     return said.strip()
 
 
@@ -158,17 +166,33 @@ def freshness_sentence(freshness: Freshness) -> str:
     )
 
 
-def gap_titles(result: SystemResult) -> dict[str, list[str]]:
-    """The evidence behind each kind of gap, worst first. Failures carry their reason."""
-    named: dict[str, list[str]] = {}
-    for component in result.components:
-        for item in component.items:
-            title = item.title.lower()
-            why = [reason for reason in item.failures if reason != TEST_FAILED]
-            if why:
-                title = f"{title} ({'; '.join(why)})"
-            named.setdefault(item.status, []).append(title)
-    return {status: named[status] for status in GAPS if status in named}
+def gap_lines(result: SystemResult) -> list[tuple[str, str, list[str]]]:
+    """Status, label and evidence for each kind of gap, worst first."""
+    changed = result.system.last_material_change
+    lines: dict[tuple[str, str], list[str]] = {}
+    items = [item for component in result.components for item in component.items]
+    for item in sorted(items, key=lambda item: STATUSES.index(item.status)):
+        if item.status not in GAPS:
+            continue
+        title = item.title.lower()
+        why = [reason for reason in item.failures if reason != TEST_FAILED]
+        if why:
+            title = f"{title} ({'; '.join(why)})"
+        label = item.status.capitalize()
+        if item.status == "stale" and item.record.date < changed:
+            label = f"Stale since the change on {changed}"
+        lines.setdefault((item.status, label), []).append(title)
+    return [(status, label, titles) for (status, label), titles in lines.items()]
+
+
+def finding_lines(result: SystemResult, status: str) -> list[str]:
+    """One line for each piece of evidence with this status, for a build log."""
+    return [
+        f"{result.system.id} {item.kind} {status}: {'; '.join(item.reasons) or 'no record'}"
+        for component in result.components
+        for item in component.items
+        if item.status == status
+    ]
 
 
 def gap_counts(result: SystemResult) -> str:

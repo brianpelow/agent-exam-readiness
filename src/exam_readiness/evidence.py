@@ -6,6 +6,7 @@ loads, and the assessment reports it as thin.
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import re
 from dataclasses import dataclass
@@ -14,13 +15,14 @@ from pathlib import Path, PureWindowsPath
 from .components import COUNT_LIMIT, EVIDENCE, Confirmed, Count, Field, Names, Result, Text, Tier
 from .errors import InputError, Problem
 from .fields import Fields
-from .inventory import Inventory
-from .yamlio import read_yaml
+from .inventory import FORMAT, Inventory
+from .yamlio import MAX_BYTES, read_yaml
 
 _LINK = re.compile(r"https://[A-Za-z0-9][A-Za-z0-9.:-]*([/?#]\S*)?")
 _PEEK = 1_000_000
 MAX_TOTAL_BYTES = 20_000_000
 MAX_PROBLEMS = 1_000
+STOPPED = "too much evidence or too many problems, so checking stopped here"
 
 
 @dataclass(frozen=True)
@@ -126,6 +128,10 @@ def _records(
         problems.append(Problem(label, "must hold a list called records"))
         return ()
     top = Fields(data, "", found := [])
+    version = top.raw("format") if "format" in data else FORMAT
+    if type(version) is not int or version != FORMAT:
+        problems.append(Problem(label, f"format must be {FORMAT}, or left out"))
+        return ()
     inputs = frozenset({path, inventory.path})
     records = []
     for index, value in enumerate(top.items("records")):
@@ -162,12 +168,16 @@ def load_evidence(inventory: Inventory) -> EvidenceSet:
                 seen[path] = read_yaml(path, system.evidence)
         except InputError as error:
             problems.extend(error.problems)
+            with contextlib.suppress(OSError):
+                total += min(path.stat().st_size, MAX_BYTES)  # a refused file was read too
+            if total > MAX_TOTAL_BYTES:
+                problems.insert(0, Problem(system.evidence, STOPPED))
+                break
             continue
         data, digest, size = seen[path]
         total += size  # a shared file counts for each system, because each one checks it
         if total > MAX_TOTAL_BYTES or len(problems) >= MAX_PROBLEMS:
-            message = "too much evidence or too many problems, so checking stopped here"
-            problems.insert(0, Problem(system.evidence, message))
+            problems.insert(0, Problem(system.evidence, STOPPED))
             break
         found = _records(data, path, system.evidence, inventory, problems)
         records[system.id] = found

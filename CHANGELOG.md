@@ -2,6 +2,28 @@
 
 A release that raises `rule_set` lists the results that change.
 
+## [1.0.0rc3] - 2026-12-30
+
+### Results that change
+`rule_set` rises to 2. Reports from rc1 and rc2 both say 1 and cannot be compared with each other or with this one.
+- A system that acts directly or uses customer or financial data can no longer be Tier 4. A bank tier of 4 is flagged
+- A risk assessment performed by the system's owner is `thin` and does not settle a tier
+
+### Added
+- Page one asks whether a Tier 1 system with no current shutdown test should keep running, and lists it with the failed controls
+- Stale records name the change that made them stale
+- The gate prints each record it found and why, and warns when `tier-conflict` is used without `not-declared`
+- `check` says when the inventory names no evidence file
+- Evidence files may state `format: 1`
+
+### Fixed
+- Losing error output could look like a tripped gate
+- A report could replace a device or wait on a pipe. Such targets are now refused
+- Stopping the tool between two reports left them different
+- Replacing a report loosened its file permissions. New reports are readable only by the person who ran the tool
+- Evidence files that were refused did not count toward the 20 MB limit
+- `rule`, `performed_by` and `source` in the JSON are null when there is nothing to say
+
 ## [1.0.0rc2] - 2026-12-30
 
 ### Added

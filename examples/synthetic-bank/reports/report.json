@@ -2,18 +2,18 @@
   "report_format": 1,
   "tool": {
     "name": "agent-exam-readiness",
-    "version": "1.0.0rc2"
+    "version": "1.0.0rc3"
   },
   "framework": {
     "name": "OCC Bulletin 2026-54, Super Intelligence: Supervisory Framework (November 4, 2026)",
     "edition": "2026-11-04",
     "link": "https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-54.html"
   },
-  "rule_set": 1,
+  "rule_set": 2,
   "limits": [
     "The OCC wrote this framework for its examiners. It sets no supervisory expectations and does not expect banks to use it. The tier rules and evidence list are this project's own.",
     "The bank typed in everything here: the seven factors, the last change date and each record. The tier is only as good as those answers. Links were not opened.",
-    "Agent identity, delegation and signing are not assessed for any system, even where Cybersecurity shows Ready.",
+    "Agent identity, delegation and signing are not assessed, even where Cybersecurity is Ready.",
     "No gaps means a complete, current record for everything these rules ask of that system. It does not make the system safe or predict an examiner's view."
   ],
   "institution": "Example Bank (synthetic)",
@@ -193,7 +193,7 @@
         },
         {
           "id": "2.5",
-          "name": "Model risk management",
+          "name": "Model risk management extensions",
           "pillars": [
             "Control"
           ],
@@ -493,7 +493,7 @@
         1,
         2
       ],
-      "rule": "TIER-UNDECIDED",
+      "rule": null,
       "decided_by": [],
       "not_weighed": [],
       "blocked_by": {
@@ -623,7 +623,7 @@
         },
         {
           "id": "2.5",
-          "name": "Model risk management",
+          "name": "Model risk management extensions",
           "pillars": [
             "Control"
           ],
@@ -1036,7 +1036,7 @@
         },
         {
           "id": "2.5",
-          "name": "Model risk management",
+          "name": "Model risk management extensions",
           "pillars": [
             "Control"
           ],
@@ -1462,7 +1462,7 @@
         },
         {
           "id": "2.5",
-          "name": "Model risk management",
+          "name": "Model risk management extensions",
           "pillars": [
             "Control"
           ],
@@ -1876,7 +1876,7 @@
         },
         {
           "id": "2.5",
-          "name": "Model risk management",
+          "name": "Model risk management extensions",
           "pillars": [
             "Control"
           ],
@@ -2284,7 +2284,7 @@
         },
         {
           "id": "2.5",
-          "name": "Model risk management",
+          "name": "Model risk management extensions",
           "pillars": [
             "Control"
           ],

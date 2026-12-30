@@ -484,6 +484,7 @@ def test_a_settled_tier_uses_its_own_time_limit(run):
 
 
 INDEPENDENT = (
+    "risk_assessment",
     "validation",
     "security_test",
     "adversarial_test",
@@ -556,3 +557,10 @@ def test_a_second_undated_failure_is_named(run):
     ]
     reasons = item(run(records), "decision_rebuild").reasons
     assert "only 2 of 8 decisions could be rebuilt (undated record)" in reasons
+
+
+def test_no_other_record_can_settle_a_tier(run):
+    from evidence_samples import every_record
+
+    others = [r for r in every_record() if r["kind"] != "risk_assessment"]
+    assert run(others, factors=MODERATE, declared_tier=2).comparison == "undecided"

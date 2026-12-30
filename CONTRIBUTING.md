@@ -27,4 +27,4 @@ uv run exam-readiness check examples/synthetic-bank/inventory.yaml --as-of 2026-
 5. **Synthetic only.** No real institution, system or person in examples or tests.
 6. **ASCII only**, in code and documentation.
 
-One logical change per commit, or the fixes from one review round. Decisions that change behavior get a record in `docs/adr/`.
+One logical change per commit, or the fixes from one review round. Every pull request gets a review by someone, or an agent, that did not write it. [AGENTS.md](AGENTS.md) has the steps. Decisions that change behavior get a record in `docs/adr/`.

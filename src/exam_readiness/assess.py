@@ -68,6 +68,15 @@ class SystemResult:
         """How many evidence items have this status."""
         return sum(item.status == status for c in self.components for item in c.items)
 
+    @property
+    def cannot_show_shutdown(self) -> bool:
+        """Held to Tier 1 with no current, complete proof that it can be stopped."""
+        return self.checked_as == 1 and any(
+            item.kind == "shutdown_test" and item.status in ("missing", "stale", "thin")
+            for component in self.components
+            for item in component.items
+        )
+
     def due_by(self, day: dt.date) -> list[Item]:
         """Ready evidence that expires on or before `day`, soonest first."""
         items = [item for c in self.components for item in c.items]
@@ -209,7 +218,14 @@ CROSS_CHECKS = (
     ),
     CrossCheck(
         "CROSS-PERFORMER",
-        ("validation", "security_test", "adversarial_test", "decision_rebuild", "internal_audit"),
+        (
+            "risk_assessment",
+            "validation",
+            "security_test",
+            "adversarial_test",
+            "decision_rebuild",
+            "internal_audit",
+        ),
         "thin",
         "The system's owner performed work that should be independent",
         _own_test,
@@ -401,9 +417,11 @@ def _tier_is_settled(components: tuple[ComponentResult, ...]) -> bool:
 
 
 def _worst_first(result: SystemResult) -> tuple:
-    """Failures and tier conflicts, then the stricter tier, then the gap counts."""
+    """Failures, conflicts and untested Tier 1 shutdowns, then tier, then gap counts."""
     gaps = Counter({status: result.count(status) for status in GAPS})
-    serious = gaps["failed"] > 0 or result.comparison == "bank_less_strict"
+    serious = (
+        gaps["failed"] > 0 or result.comparison == "bank_less_strict" or result.cannot_show_shutdown
+    )
     return (
         not result.needs_attention,
         not serious,

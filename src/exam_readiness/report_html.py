@@ -17,7 +17,7 @@ from .wording import (
     decisions,
     due_soon,
     freshness_sentence,
-    gap_titles,
+    gap_lines,
     headline,
     joined,
     rules_tier,
@@ -108,9 +108,10 @@ def _gaps(result: SystemResult) -> str:
     if question:
         label, sentence = question
         parts.append(f'<div><span class="s failed">{label}:</span> {escape(sentence)}</div>')
-    for status, titles in gap_titles(result).items():
-        label = f"{STATUS_WORDS[status]}:"
-        parts.append(f'<div><span class="s {status}">{label}</span> {escape(joined(titles))}</div>')
+    for status, label, titles in gap_lines(result):
+        parts.append(
+            f'<div><span class="s {status}">{label}:</span> {escape(joined(titles))}</div>'
+        )
     return f'<div class="gaps">{"".join(parts)}</div>'
 
 
@@ -132,8 +133,8 @@ def _attention(assessment: Assessment) -> str:
         '<div class="scroll"><table class="first"><thead><tr><th>System and owner</th>'
         "<th>Bank's tier</th><th>Tier under these rules</th><th>What needs attention</th>"
         f"</tr></thead><tbody>{rows}</tbody></table></div>"
-        '<p class="quiet">Failed controls and tier conflicts come first, then the strictest tier. '
-        "Tier 1 is the strictest.</p>"
+        '<p class="quiet">Failed controls, tier conflicts and untested Tier 1 shutdowns come '
+        "first, then the strictest tier, which is Tier 1.</p>"
     )
 
 

@@ -1,6 +1,6 @@
 # Cost and upkeep
 
-The tool is free and runs on a laptop. The cost is the time to write the records and keep them current. Nobody has measured the hours yet. The [plan](plan.md) is to time three people outside this project.
+The tool is free and runs on a laptop. The cost is the time to write the records and keep them current. Nobody has measured the hours yet. The [plan](plan.md) is to time three people outside this project. That measures the first fill only, not a renewal.
 
 | System | Records | Values to fill in |
 |---|---|---|
@@ -15,7 +15,7 @@ Values include the record's kind, date, performer and source. A test keeps these
 
 Records last 6 months at Tier 1 and 12 months elsewhere. A Tier 1 vendor system therefore needs at least 34 records a year. A Tier 2 or 3 vendor system needs at least 17.
 
-Each material change starts the count again, because earlier evidence describes the earlier system. A Tier 1 vendor system that changes every quarter needs about 68 records a year. If that is more than the bank can sustain, change less often or make the tests cheaper to repeat. Widening the window in the inventory hides the problem.
+Each material change starts the count again, because earlier evidence describes the earlier system. Any vendor system at Tiers 1 to 3 that changes every quarter needs about 68 records a year. That is twice the base at Tier 1 and four times the base at Tiers 2 and 3. A Tier 4 system goes from 8 to 32. If that is more than the bank can sustain, group changes into fewer releases, without delaying a security or safety fix, or make the tests cheaper to repeat. Widening the window in the inventory hides the problem.
 
 The first page lists what expires in the next 90 days. The JSON report gives an `expires_on` date for every record, so another tool can raise the work early.
 

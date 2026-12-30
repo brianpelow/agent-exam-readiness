@@ -18,7 +18,7 @@ from .inventory import FACTORS
 UNDECIDED = "TIER-UNDECIDED"
 
 # Raised whenever a change to any rule could change a result. See ADR 0006.
-RULE_SET = 1
+RULE_SET = 2
 
 # The factors any tier profile mentions. Explainability and provenance appear in
 # none of them, so they are reported but do not move the tier.
@@ -49,6 +49,13 @@ class TierRule:
             _rank(name, factors[name]) >= min(_rank(name, value) for value in allowed)
             for name, allowed in self.needs.items()
         )
+
+
+# What the OCC's Tier 4 profile rules out, whatever the other factors say.
+NEVER_TIER_4 = {
+    "decision_consequence": "direct_action",
+    "data_sensitivity": "customer_or_financial",
+}
 
 
 def _rank(name: str, value: str) -> int:
@@ -149,12 +156,15 @@ def classify(factors: Mapping[str, str]) -> TierResult:
                 decided_by=tuple(rule.needs),
                 not_weighed=_not_weighed(rule, factors),
             )
+    loosest = min((r.tier for r in RULES if r.covers_from_below(factors)), default=4)
+    if any(factors[name] == value for name, value in NEVER_TIER_4.items()):
+        loosest = min(loosest, 3)
     return TierResult(
         None,
         UNDECIDED,
         "No rule decides this combination",
         strictest=max((r.tier for r in RULES if r.covers_from_above(factors)), default=1),
-        loosest=min((r.tier for r in RULES if r.covers_from_below(factors)), default=4),
+        loosest=loosest,
         blocked_by={rule.id: rule.blockers(factors) for rule in RULES},
     )
 
