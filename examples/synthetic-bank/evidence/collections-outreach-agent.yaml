@@ -1,4 +1,5 @@
 # Synthetic evidence. Early-stage evidence for a system that no tier rule decides.
+format: 1
 records:
   - kind: purpose_statement
     date: 2026-10-05

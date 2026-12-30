@@ -1,4 +1,5 @@
 # Synthetic evidence. Tier 4 asks for a shorter list.
+format: 1
 records:
   - kind: purpose_statement
     date: 2026-03-17

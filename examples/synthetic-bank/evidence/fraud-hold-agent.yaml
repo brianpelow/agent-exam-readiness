@@ -1,4 +1,5 @@
 # Synthetic evidence. The shutdown test failed and has not been repeated.
+format: 1
 records:
   - kind: purpose_statement
     date: 2026-10-12
