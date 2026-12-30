@@ -32,6 +32,8 @@ The first user is the person who has to answer for one Tier 1 AI agent at a US n
 - The rules fall more than 90 days behind a revision of the framework
 - The three practitioners reject most of the findings
 
+If fewer than three have run it by March 31, 2027, add nothing new and decide within 30 days whether to change the first user or archive it. If they reject more than 20 percent of the findings but not most, fix the rejected rules and test again first.
+
 ## Support
 
 [A5] One maintainer, best effort, latest release only.
