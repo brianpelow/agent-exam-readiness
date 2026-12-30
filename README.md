@@ -24,7 +24,7 @@ The bank in this sample is made up, and its gaps are deliberate:
 
 ## Run the sample
 
-You need [uv](https://docs.astral.sh/uv/). This is one line, so it works in any shell:
+You need [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/brianpelow/agent-exam-readiness
@@ -45,7 +45,7 @@ A vendor system at Tier 1, 2 or 3 needs 17 records with 106 values between them.
 
 An inventory describes where controls are weak. Keep real ones out of public repositories.
 
-When a system has no tier, a person settles it by setting the bank's tier and recording a risk assessment that reaches the same one.
+When a system has no tier, a person settles it by setting the bank's tier and recording a risk assessment that reaches the same one. The system's owner cannot perform that assessment.
 
 ## Gate a pipeline
 
@@ -55,7 +55,9 @@ The gate is off unless you name findings. This one fails the build when a system
 uv run exam-readiness check inventory.yaml --fail-on failed,missing,thin,tier-conflict,not-declared
 ```
 
-Keep all five. Without them, deleting or blanking a record, or blanking the bank's tier, would pass. A record is `thin` when it leaves something out and `stale` when it is too old or from before the last material change. When an older pass is still in the file, deleting a later failure passes even so, which is why changes to evidence files need a reviewer. Add `--system ID` to gate only the systems a team owns. In a bank's own repository, pin a commit you have reviewed:
+Keep all five, or deleting or blanking a record would pass. A record is `thin` when it leaves something out and `stale` when it is too old or from before the last material change. Review changes to evidence files, because deleting a later failure still passes when an older pass remains.
+
+In a bank's own repository, pin a commit you have reviewed. `--system` gates only the systems a team owns:
 
 ```yaml
 - run: >
@@ -63,7 +65,9 @@ Keep all five. Without them, deleting or blanking a record, or blanking the bank
     exam-readiness check inventory.yaml --fail-on failed,missing,thin,tier-conflict,not-declared --system fraud-hold-agent
 ```
 
-A new version makes earlier evidence stale, and the gate above still passes. Add `stale` to the gate that runs before a release. Set `last_material_change` to the day the release candidate was fixed and before its tests began, because the ship date would make those tests stale. Run the `stale` gate weekly too, because evidence also expires with time. The exit code is 1 when a named finding is present, 2 when the input is refused and 3 for a bug. [Report format](docs/report-format.md) documents the JSON.
+A new version makes earlier evidence stale, and the gate above still passes. Add `stale` to the gate that runs before a release, and run it weekly, because evidence also expires with time. Set `last_material_change` to the day the release candidate was fixed. The ship date would make its own tests stale.
+
+The exit code is 1 when a named finding is present, 2 when the input is refused and 3 for a bug. [Report format](docs/report-format.md) documents the JSON.
 
 ## How it decides
 

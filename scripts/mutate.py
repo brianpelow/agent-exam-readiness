@@ -67,13 +67,17 @@ def survives(name: str, source: str) -> bool:
         return done.returncode == 0
 
 
-def main(names: list[str]) -> int:
+def main(arguments: list[str]) -> int:
+    """Arguments are module names, and a share such as 1/4 to run one part of the work."""
+    names = [name for name in arguments if "/" not in name]
+    part, parts = map(int, next((a for a in arguments if "/" in a), "1/1").split("/"))
     modules = names or sorted(path.name for path in (ROOT / PACKAGE).glob("*.py"))
     unchanged = (ROOT / PACKAGE / modules[0]).read_text(encoding="utf-8")
     if not survives(modules[0], unchanged):
         print("The tests fail on unchanged code, so no result can be trusted")
         return 2
     jobs = [(name, *mutant) for name in modules for mutant in mutants(name)]
+    jobs = jobs[part - 1 :: parts]
     with ThreadPoolExecutor(os.cpu_count()) as pool:
         alive = list(pool.map(lambda job: survives(job[0], job[2]), jobs))
     found = {job[1] for job, lived in zip(jobs, alive, strict=True) if lived}
@@ -82,7 +86,7 @@ def main(names: list[str]) -> int:
     }
     for label in sorted(found - known):
         print(f"No test protects: {label}")
-    in_scope = {label for label in known if label.split(" | ")[0] in modules}
+    in_scope = known & {job[1] for job in jobs}
     for label in sorted(in_scope - found):
         print(f"Now caught, so remove it from the list: {label}")
     print(f"{len(jobs)} versions tried, {len(found)} survived, {len(found - known)} unexpected")

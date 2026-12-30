@@ -7,6 +7,10 @@ on:
   pull_request:
     paths: [src/**, tests/**, scripts/mutate.py, .github/workflows/mutation.yml]
 
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -14,6 +18,10 @@ jobs:
   mutate:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,6 +33,7 @@ jobs:
       - run: uv sync --locked
       - name: Mutate the changed modules, or all of them
         env:
+          SHARE: ${{ matrix.share }}
           BASE: ${{ github.base_ref }}
         run: |
           modules=""
@@ -37,4 +46,4 @@ jobs:
               if [ -z "$modules" ]; then echo "No module changed"; exit 0; fi
             fi
           fi
-          uv run python scripts/mutate.py $modules
+          uv run python scripts/mutate.py "$SHARE" $modules
