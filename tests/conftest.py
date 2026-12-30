@@ -61,7 +61,7 @@ def write(tmp_path: Path):
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         text = data if isinstance(data, str) else yaml.safe_dump(data, sort_keys=False)
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
         return path
 
     return _write
