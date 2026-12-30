@@ -47,3 +47,7 @@ def main(argv: list[str] | None = None) -> int:
         if len(error.problems) > MAX_SHOWN:
             print(f"and {len(error.problems) - MAX_SHOWN} more problems", file=sys.stderr)
         return EXIT_INPUT
+
+
+if __name__ == "__main__":
+    sys.exit(main())
