@@ -44,3 +44,14 @@ def test_each_blank_record_says_when_it_applies_and_what_to_enter(capsys):
     assert "    # list: data the system reads" in lines
     needed = "list, must include prompt_injection and excessive_permissions"
     assert f"    # {needed}: attacks that were tried" in lines
+
+
+def test_a_template_can_be_written_to_a_new_file_only(tmp_path, capsys):
+    out = tmp_path / "e.yaml"
+    assert main(["template", "evidence", "--out", str(out)]) == 0
+    main(["template", "evidence"])
+    assert out.read_text("utf-8") == capsys.readouterr().out
+    out.write_text("mine")
+    assert main(["template", "evidence", "--out", str(out)]) == 2
+    assert out.read_text() == "mine"
+    assert main(["template", "evidence", "--out", str(tmp_path / "none" / "e.yaml")]) == 2

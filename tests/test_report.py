@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import io
 import json
 import os
 import re
@@ -334,7 +335,9 @@ def test_a_tier_that_cannot_be_narrowed_says_so(write, tmp_path, capsys):
     factors = OPEN | {"data_sensitivity": "none", "reversibility": "partly_reversible"}
     text = one_page(write, tmp_path, factors=factors | {"decision_consequence": "information_only"})
     assert "The rules cannot decide or narrow the tier." in text
-    assert "Tier undecided: these rules cannot narrow it. A person must decide" in text
+    assert (
+        "Tier undecided: these rules cannot narrow it. You decide, with the system's owner" in text
+    )
     assert "Tier conflict" not in text
     assert "Undecided (" not in text
     assert "No gaps found" not in text
@@ -531,20 +534,23 @@ GATE = ["check", str(SAMPLE), *AS_OF, "--fail-on"]
 def test_deleting_failed_evidence_does_not_pass_the_documented_gate(write):
     from evidence_samples import record
 
-    documented = "failed,missing,tier-conflict"
+    documented = "failed,missing,thin,tier-conflict"
     assert f"--fail-on {documented}" in (SAMPLE.parents[2] / "README.md").read_text("utf-8")
     kept = [r for r in complete(3) if r["kind"] != "security_test"]
     path = write(inventory(system(evidence="e.yaml")))
-    for records in ([*kept, record("security_test", result="fail")], kept):
+    failed, blanked = record("security_test", result="fail"), record("security_test", result=None)
+    for records in ([*kept, failed], kept, [*kept, blanked]):
         write({"records": records}, "e.yaml")
         assert main(["check", str(path), *AS_OF, "--fail-on", documented]) == 1
 
 
-def test_gating_failed_without_missing_warns(capsys):
+def test_gating_failed_alone_warns(capsys):
     main([*GATE, "failed"])
-    assert "Add 'missing'" in capsys.readouterr().err
+    assert "Add missing and thin." in capsys.readouterr().err
     main([*GATE, "failed,missing"])
-    assert "Add 'missing'" not in capsys.readouterr().err
+    assert "Add thin." in capsys.readouterr().err
+    main([*GATE, "failed,missing,thin"])
+    assert "Add " not in capsys.readouterr().err
 
 
 def test_the_gate_names_the_systems(capsys):
@@ -614,21 +620,57 @@ def test_a_bug_has_its_own_exit_code(monkeypatch, capsys):
 
 
 def test_typed_text_never_starts_a_line_a_ci_system_would_read(write, capsys):
-    main(["check", str(write(inventory(institution="::error::forged"))), *AS_OF])
+    main(["check", str(write(inventory(institution="::error::forged ##vso[x] ###[y]"))), *AS_OF])
     main(["validate", str(write("format: 1\n'::error::forged': 1\n", "bad.yaml"))])
     captured = capsys.readouterr()
     lines = (captured.out + captured.err).splitlines()
     assert "::error::forged" in captured.out
     assert "::error::forged" in captured.err
     assert not any(line.startswith("::") for line in lines)
+    assert "# #vso[x] # # #[y]" in captured.out
+    assert "##" not in captured.out + captured.err
+
+
+def test_text_in_a_crash_cannot_reach_a_ci_system(monkeypatch, capsys):
+    def crash(*_):
+        raise RuntimeError("a\n::error::forged ##[error]b")
+
+    monkeypatch.setattr("exam_readiness.cli.assess", crash)
+    assert main(["check", str(SAMPLE), *AS_OF]) == 3
+    err = capsys.readouterr().err
+    assert "forged" in err
+    assert "##" not in err
+    assert not any(line.startswith("::") for line in err.splitlines())
+
+
+def test_a_draft_that_cannot_be_finished_is_removed(tmp_path, monkeypatch):
+    class FullDisk(io.BytesIO):
+        def write(self, _):
+            raise OSError(28, "No space left on device")
+
+    def full(descriptor, _):
+        os.close(descriptor)
+        return FullDisk()
+
+    monkeypatch.setattr("exam_readiness.cli.os.fdopen", full)
+    assert main(["check", str(SAMPLE), *AS_OF, "--html", str(tmp_path / "r.html")]) == 2
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_json_from_a_real_bank_is_marked_confidential(write, tmp_path, sample):
+    out = tmp_path / "r.json"
+    main(["check", str(write(inventory(synthetic=False))), *AS_OF, "--json", str(out)])
+    assert json.loads(out.read_text("ascii"))["handling"] == "confidential"
+    assert sample[1]["handling"] == "none"
 
 
 def test_page_one_states_the_decisions_before_the_table(sample):
     text = Page(sample[0]).text
     decisions = (
-        "2 systems have a failed control. 2 systems are rated less strictly than these rules "
-        "allow, and someone has to settle the rating. The other gaps are missing, old or "
-        "incomplete records for the owners named below."
+        "Two decisions are yours: whether the 2 systems with a failed control keep running while "
+        "they are fixed, and which tier applies to the 2 systems the bank rates less strictly than "
+        "these rules allow. The owners named below close the other gaps, which are missing, old "
+        "or incomplete records."
     )
     assert text.index(decisions) < text.index("System and owner")
 
@@ -636,7 +678,10 @@ def test_page_one_states_the_decisions_before_the_table(sample):
 def test_page_one_says_why_a_control_failed_and_who_must_decide(sample):
     page_one = Page(sample[0]).text.split("Evidence for each system")[0]
     assert "privacy review (bank data can be used to train a vendor's model)" in page_one
-    assert "the bank says 3, these rules allow only 1 or 2. A person must decide" in page_one
+    assert (
+        "the bank says 3, these rules allow only 1 or 2. You decide, with the system's owner"
+        in page_one
+    )
     assert "Agent identity, delegation and signing are not assessed" in page_one
     assert "The bank typed in everything here" in page_one
 
@@ -703,23 +748,27 @@ def lead(write, tmp_path, *systems: dict) -> str:
     return unescape(out.read_text("ascii").split('<p class="lead">')[1].split("</p>")[0])
 
 
-ONLY_GAPS = "The gaps are missing, old or incomplete records for the owners named below."
-OTHER_GAPS = ONLY_GAPS.replace("The gaps", "The other gaps")
+ONLY_GAPS = "The owners named below close the gaps, which are missing, old or incomplete records."
+OTHER_GAPS = ONLY_GAPS.replace("the gaps", "the other gaps")
+ONE = "One decision is yours:"
 
 
 @pytest.mark.parametrize(
     ("change", "said"),
     [
         ({}, ONLY_GAPS),
-        ({"declared_tier": None}, f"1 system has no tier from the bank. {OTHER_GAPS}"),
+        (
+            {"declared_tier": None},
+            f"{ONE} which tier the bank gives the system that has none. {OTHER_GAPS}",
+        ),
         (
             {"declared_tier": 4},
-            "1 system is rated less strictly than these rules allow, and someone has to settle "
-            f"the rating. {OTHER_GAPS}",
+            f"{ONE} which tier applies to the system the bank rates less strictly than these "
+            f"rules allow. {OTHER_GAPS}",
         ),
         (
             {"factors": TWO_OR_THREE, "declared_tier": 2},
-            f"1 system needs a person to decide the tier. {OTHER_GAPS}",
+            f"{ONE} which tier applies to the system these rules cannot place. {OTHER_GAPS}",
         ),
     ],
 )
@@ -737,12 +786,14 @@ def test_the_lead_names_a_failure_alone(write, tmp_path):
 
     records = [r for r in complete(3) if r["kind"] != "security_test"]
     write({"records": [*records, record("security_test", result="fail")]}, "e.yaml")
-    assert lead(write, tmp_path, system(evidence="e.yaml")) == "1 system has a failed control."
+    assert lead(write, tmp_path, system(evidence="e.yaml")) == (
+        f"{ONE} whether the system with a failed control keeps running while it is fixed."
+    )
 
 
 def test_an_open_tier_inside_a_range_names_the_range(write, tmp_path):
     _, text, _ = run_all_without_evidence(write, tmp_path)
-    assert "Tier undecided: these rules allow 2 or 3. A person must decide" in text
+    assert "Tier undecided: these rules allow 2 or 3. You decide, with the system's owner" in text
     assert "no gaps in the records supplied" not in text
     assert "Expiring within" not in text
 

@@ -14,11 +14,13 @@ from pathlib import Path, PureWindowsPath
 from .components import COUNT_LIMIT, EVIDENCE, Confirmed, Count, Field, Names, Result, Text, Tier
 from .errors import InputError, Problem
 from .fields import Fields
-from .inventory import Inventory, System
+from .inventory import Inventory
 from .yamlio import read_yaml
 
 _LINK = re.compile(r"https://[A-Za-z0-9][A-Za-z0-9.:-]*([/?#]\S*)?")
 _PEEK = 1_000_000
+MAX_TOTAL_BYTES = 20_000_000
+MAX_PROBLEMS = 1_000
 
 
 @dataclass(frozen=True)
@@ -117,47 +119,60 @@ def _record(
     return Record(kind, date, performed_by, source, found, values)
 
 
-def _load(
-    system: System, where: str, inventory: Inventory, problems: list[Problem]
-) -> tuple[tuple[Record, ...], str]:
-    if system.evidence is None:
-        return (), ""
-    folder = inventory.folder
-    path = _inside(folder, system.evidence)
-    if path is None:
-        message = "must be a path inside the inventory folder"
-        problems.append(Problem(f"{where}.evidence", message))
-        return (), ""
-    try:
-        data, digest = read_yaml(path, system.evidence)
-    except InputError as error:
-        problems.extend(error.problems)
-        return (), ""
+def _records(
+    data: object, path: Path, label: str, inventory: Inventory, problems: list[Problem]
+) -> tuple[Record, ...]:
     if not isinstance(data, dict):
-        problems.append(Problem(system.evidence, "must hold a list called records"))
-        return (), ""
+        problems.append(Problem(label, "must hold a list called records"))
+        return ()
     top = Fields(data, "", found := [])
-    records = [
-        _record(value, f"records[{index}]", folder, frozenset({path, inventory.path}), found)
-        for index, value in enumerate(top.items("records"))
-    ]
+    inputs = frozenset({path, inventory.path})
+    records = []
+    for index, value in enumerate(top.items("records")):
+        if len(found) >= MAX_PROBLEMS:
+            break
+        records.append(_record(value, f"records[{index}]", inventory.folder, inputs, found))
     top.finish()
-    problems.extend(Problem(f"{system.evidence} {p.where}", p.message) for p in found)
-    return tuple(record for record in records if record is not None), digest
+    problems.extend(Problem(f"{label} {p.where}", p.message) for p in found)
+    return tuple(record for record in records if record is not None)
 
 
 def load_evidence(inventory: Inventory) -> EvidenceSet:
-    """Every system's records, read once. Raises InputError listing every problem."""
+    """Every system's records. A file is read once, even when systems share it.
+
+    Raises InputError listing the problems.
+    """
     problems: list[Problem] = []
     records: dict[str, tuple[Record, ...]] = {}
     files = [inventory.path]
     digests: dict[str, str] = {}
+    seen: dict[Path, tuple[object, str, int]] = {}
+    total = 0
     for index, system in enumerate(inventory.systems):
-        found, digest = _load(system, f"systems[{index}]", inventory, problems)
+        records[system.id] = ()
+        if system.evidence is None:
+            continue
+        path = _inside(inventory.folder, system.evidence)
+        if path is None:
+            message = "must be a path inside the inventory folder"
+            problems.append(Problem(f"systems[{index}].evidence", message))
+            continue
+        try:
+            if path not in seen:
+                seen[path] = read_yaml(path, system.evidence)
+        except InputError as error:
+            problems.extend(error.problems)
+            continue
+        data, digest, size = seen[path]
+        total += size  # a shared file counts for each system, because each one checks it
+        if total > MAX_TOTAL_BYTES or len(problems) >= MAX_PROBLEMS:
+            message = "too much evidence or too many problems, so checking stopped here"
+            problems.insert(0, Problem(system.evidence, message))
+            break
+        found = _records(data, path, system.evidence, inventory, problems)
         records[system.id] = found
-        if system.evidence and digest:
-            files.append(inventory.folder / system.evidence)
-            digests[system.evidence] = digest
+        digests[system.evidence] = digest
+        files.append(path)
         files += [inventory.folder / r.source for r in found if r.source_check.startswith("file")]
     if problems:
         raise InputError(problems)

@@ -85,6 +85,7 @@ def render_json(assessment: Assessment) -> str:
         "limits": list(LIMITS),
         "institution": inventory.institution,
         "synthetic": inventory.synthetic,
+        "handling": "none" if inventory.synthetic else "confidential",
         "as_of": assessment.as_of.isoformat(),
         "inputs": [
             {"file": inventory.path.name, "sha256": inventory.digest},

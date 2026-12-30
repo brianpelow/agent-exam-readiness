@@ -50,34 +50,42 @@ def headline(assessment: Assessment) -> str:
     return f"{attention} of {total} systems need attention"
 
 
-def _verb(count: int, one: str, many: str) -> str:
-    return f"{count} system {one}" if count == 1 else f"{count} systems {many}"
-
-
 def decisions(assessment: Assessment) -> str:
     """What the reader has to decide, in one short paragraph."""
     systems = assessment.systems
-    failed = sum(s.count("failed") > 0 for s in systems)
-    conflict = sum(s.comparison == "bank_less_strict" for s in systems)
-    undecided = sum(s.comparison == "undecided" for s in systems)
-    unset = sum(s.comparison == "not_declared" for s in systems)
-    gaps = sum(s.count(status) for s in systems for status in ("missing", "stale", "thin"))
-    said = []
-    if failed:
-        said.append(f"{_verb(failed, 'has', 'have')} a failed control.")
-    if conflict:
-        said.append(
-            f"{_verb(conflict, 'is', 'are')} rated less strictly than these rules allow, and "
-            "someone has to settle the rating."
-        )
-    if undecided:
-        said.append(f"{_verb(undecided, 'needs', 'need')} a person to decide the tier.")
-    if unset:
-        said.append(f"{_verb(unset, 'has', 'have')} no tier from the bank.")
+    questions = (
+        (
+            sum(s.count("failed") > 0 for s in systems),
+            "whether the system with a failed control keeps running while it is fixed",
+            "whether the {} systems with a failed control keep running while they are fixed",
+        ),
+        (
+            sum(s.comparison == "bank_less_strict" for s in systems),
+            "which tier applies to the system the bank rates less strictly than these rules allow",
+            "which tier applies to the {} systems the bank rates less strictly than these rules "
+            "allow",
+        ),
+        (
+            sum(s.comparison == "undecided" for s in systems),
+            "which tier applies to the system these rules cannot place",
+            "which tier applies to the {} systems these rules cannot place",
+        ),
+        (
+            sum(s.comparison == "not_declared" for s in systems),
+            "which tier the bank gives the system that has none",
+            "which tier the bank gives the {} systems that have none",
+        ),
+    )
+    yours = [one if count == 1 else many.format(count) for count, one, many in questions if count]
+    gaps = any(s.count(status) for s in systems for status in ("missing", "stale", "thin"))
+    said = ""
+    if yours:
+        verb = "decision is" if len(yours) == 1 else "decisions are"
+        said = f"{('One', 'Two', 'Three', 'Four')[len(yours) - 1]} {verb} yours: {', and '.join(yours)}."
     if gaps:
-        other = "The other gaps are" if said else "The gaps are"
-        said.append(f"{other} missing, old or incomplete records for the owners named below.")
-    return " ".join(said)
+        said += " The owners named below close the " + ("other gaps" if yours else "gaps")
+        said += ", which are missing, old or incomplete records."
+    return said.strip()
 
 
 def _allowed(result: SystemResult) -> str:
@@ -101,11 +109,12 @@ def tier_question(result: SystemResult) -> tuple[str, str] | None:
             return "Tier conflict", f"the bank says {bank}, these rules say {result.tier.tier}"
         return (
             "Tier conflict",
-            f"the bank says {bank}, these rules allow only {allowed}. A person must decide",
+            f"the bank says {bank}, these rules allow only {allowed}. "
+            "You decide, with the system's owner",
         )
     if result.comparison == "undecided":
         limit = f"these rules allow {allowed}" if allowed else "these rules cannot narrow it"
-        return "Tier undecided", f"{limit}. A person must decide"
+        return "Tier undecided", f"{limit}. You decide, with the system's owner"
     if result.comparison == "not_declared":
         return "No bank tier", f"these rules say {result.tier.tier}"
     return None

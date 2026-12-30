@@ -28,7 +28,7 @@ A later review by ten AI reviewers, each with a different specialty, still found
 - A draft file could be redirected by a link planted in the output folder.
 - When the second report could not be written, the first had already been replaced.
 
-All four are fixed and have tests. Expect more. Repeated AI review finds a great deal, and it shares blind spots with the AI that wrote the code.
+All four are fixed and have tests. The next round then found that the corrected gate still passed when a failed record was blanked instead of deleted, and that text in an inventory could reach some CI systems as a command. Those are fixed too. Expect more. Repeated AI review finds a great deal, and it shares blind spots with the AI that wrote the code.
 
 ## How the tests are tested
 

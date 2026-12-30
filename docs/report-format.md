@@ -6,7 +6,7 @@
 
 | Field | Changes when |
 |---|---|
-| `report_format` | A field is removed, renamed or changes meaning. New fields do not change it, so ignore fields you do not know |
+| `report_format` | A field is removed, renamed or changes meaning. New fields and new values do not change it, so ignore the ones you do not know |
 | `rule_set` | A tier rule or an evidence rule changes, so the same input can give a different result |
 | `edition` | The project moves to a newer edition of the OCC framework |
 
@@ -21,7 +21,8 @@ Compare two reports over time only when `rule_set` and `edition` match.
 | `framework` | `name`, `edition` and `link` |
 | `limits` | What the report cannot say, as sentences |
 | `institution`, `synthetic`, `as_of` | From the inventory, and the report date |
-| `inputs` | Each input as `file` and `sha256`. The inventory is first |
+| `handling` | `confidential`, or `none` when the data is synthetic |
+| `inputs` | The inventory, then each evidence file, as `file` and `sha256`. Source documents are not hashed |
 | `freshness_months` | The windows used, as `tier_1` and `other` |
 | `summary` | Counts, below |
 | `systems` | One entry per system, worst first |
@@ -57,4 +58,4 @@ Each component has `id`, `name`, `pillars`, `status`, `evidence` and `not_assess
 | `reasons`, `notes` | Sentences. Reasons explain the status, and notes do not affect it. Do not parse them, because their wording can change at any time |
 | `date`, `performed_by`, `source` | From the record that counted, or null |
 | `source_check` | `link_not_opened`, `file_present`, `file_missing_or_empty`, or `none` when the record names no source. Null when there is no record |
-| `expires_on` | The first day the record no longer counts, or null |
+| `expires_on` | The last day the record is inside its time window, or null. A material change can make it stale sooner, so read `status` as well |

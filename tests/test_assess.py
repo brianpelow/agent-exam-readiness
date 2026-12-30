@@ -542,12 +542,10 @@ def test_other_failures_are_named_by_date(run):
     assert any(undated in reason for reason in both)
 
 
-def test_an_undated_failure_behind_a_dated_one_is_named(run):
-    early = {"date": "2026-01-15"}
+def test_a_second_undated_failure_is_named(run):
     records = [
-        record("decision_rebuild", **early, decisions_sampled=5, decisions_rebuilt=4),
+        record("decision_rebuild", date=None, decisions_sampled=5, decisions_rebuilt=4),
         record("decision_rebuild", date=None, decisions_sampled=8, decisions_rebuilt=2),
     ]
     reasons = item(run(records), "decision_rebuild").reasons
-    assert sum("could be rebuilt" in reason for reason in reasons) == 2
-    assert any("(undated record)" in reason or "(record dated" in reason for reason in reasons)
+    assert "only 2 of 8 decisions could be rebuilt (undated record)" in reasons

@@ -35,9 +35,9 @@ uv run exam-readiness check examples/synthetic-bank/inventory.yaml --as-of 2026-
 
 Start with one Tier 1 system.
 
-1. `uv run exam-readiness template inventory` prints a blank system to fill in. [Inventory format](docs/inventory-format.md) defines every value.
-2. `uv run exam-readiness template evidence` prints every record. Delete the ones you have no evidence for. [Rules](docs/rules.md) says what each field means.
-3. `uv run exam-readiness check your-inventory.yaml --html report.html` writes the report.
+1. `uv run exam-readiness template inventory --out inventory.yaml` writes a blank system to fill in. [Inventory format](docs/inventory-format.md) defines every value.
+2. `uv run exam-readiness template evidence --out evidence.yaml` writes every record. Delete the ones you have no evidence for. [Rules](docs/rules.md) says what each field means.
+3. `uv run exam-readiness check inventory.yaml --html report.html` writes the report.
 
 A vendor system at Tier 1, 2 or 3 needs 17 records with 106 values between them. One at Tier 4 needs 8 records and 50 values. [Cost and upkeep](docs/cost.md) has the full count, including renewals.
 
@@ -47,18 +47,18 @@ When a system has no tier, a person settles it by setting the bank's tier and re
 
 ## Gate a pipeline
 
-The gate is off unless you name findings. This one fails the build when a system has failed or missing evidence, or a tier less strict than the rules allow:
+The gate is off unless you name findings. This one fails the build when a system has failed, missing or incomplete evidence, or a tier less strict than the rules allow:
 
 ```bash
-uv run exam-readiness check inventory.yaml --fail-on failed,missing,tier-conflict
+uv run exam-readiness check inventory.yaml --fail-on failed,missing,thin,tier-conflict
 ```
 
-Always pair `failed` with `missing`. Otherwise deleting the failed record would pass. Add `--system ID` to gate only the systems a team owns. In a bank's own repository, pin a commit you have reviewed:
+Keep `missing` and `thin` beside `failed`. Without them, deleting a failed record or blanking its result would pass. Add `--system ID` to gate only the systems a team owns. In a bank's own repository, pin a commit you have reviewed:
 
 ```yaml
 - run: >
     uvx --from git+https://github.com/brianpelow/agent-exam-readiness@COMMIT
-    exam-readiness check inventory.yaml --fail-on failed,missing,tier-conflict --system fraud-hold-agent
+    exam-readiness check inventory.yaml --fail-on failed,missing,thin,tier-conflict --system fraud-hold-agent
 ```
 
 Evidence expires without anyone changing a file, so also run it weekly with `--fail-on stale`. The exit code is 1 when a named finding is present, 2 when the input is refused and 3 for a bug. [Report format](docs/report-format.md) documents the JSON.

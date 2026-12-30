@@ -1,1 +1,13 @@
 # See scripts/mutate.py. Each line below was read and judged harmless.
+#
+# The message for a full disk, and silence for a closed pipe. Exit codes are tested.
+cli.py | not isinstance(error, BrokenPipeError) | False
+cli.py | not isinstance(error, BrokenPipeError) | True
+# Escaping every character leaves plain ASCII as it was.
+errors.py | c.isprintable() | False
+# A blank source points at the folder, which is not a file, so the answer is the same.
+evidence.py | not source | False
+# A link added to the list of files never matches a report path.
+evidence.py | r.source_check.startswith("file") | True
+# PyYAML always gives a position. The check is there in case it does not.
+yamlio.py | mark | True
