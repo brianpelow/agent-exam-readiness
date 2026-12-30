@@ -34,6 +34,8 @@ Archive the project if any of these happens:
 
 If fewer than three have run it by March 31, 2027, add nothing new and decide within 30 days whether to change the first user or archive it. If they reject more than 20 percent of the findings but not most, fix the rejected rules and test again first. [A7] If fewer than two of the three find a gap they did not know about, add nothing new and decide within 30 days whether to change the problem or archive it.
 
+[A6] If either timed test misses its mark, simplify the records or page one and test again before adding anything new.
+
 ## How practitioners take part
 
 [A8] Through the "Trial result" issue form, which asks for the time taken, the gaps that were new and the findings they reject. It warns against posting real system names or gaps. The owner invites the three people himself.
