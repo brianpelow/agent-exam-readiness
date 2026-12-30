@@ -2,8 +2,8 @@
 
 The OCC framework describes four illustrative tiers in prose and publishes no
 formula. Each rule below is this project's reading of one tier profile, using
-only the factors that profile mentions. A combination that no profile describes
-is left undecided for a person, but its neighbors still limit the answer: a
+only the factors that profile mentions. A combination that no rule decides
+is left for a person, but its neighbors still limit the answer: a
 system at least as risky as a Tier 2 system on every factor cannot be looser
 than Tier 2. The result carries that range.
 """
@@ -135,7 +135,7 @@ def classify(factors: Mapping[str, str]) -> TierResult:
     return TierResult(
         None,
         UNDECIDED,
-        "No tier profile describes this combination, so a person must decide",
+        "No rule decides this combination, so a person must",
         strictest=max((r.tier for r in RULES if r.covers_from_above(factors)), default=1),
         loosest=min((r.tier for r in RULES if r.covers_from_below(factors)), default=4),
         blocked_by={rule.id: rule.blockers(factors) for rule in RULES},

@@ -36,7 +36,8 @@ WRITING_TOOL = MEMO_SUMMARY | {
 }
 
 
-# Each example is one the OCC framework itself gives for the tier.
+# The kinds of system are the OCC framework's own examples. The factor values are
+# this project's, chosen to describe each one.
 @pytest.mark.parametrize(
     ("factors", "tier", "rule"),
     [
@@ -45,9 +46,10 @@ WRITING_TOOL = MEMO_SUMMARY | {
         (UNDERWRITING, 2, "TIER-2B"),
         (MEMO_SUMMARY, 3, "TIER-3"),
         (WRITING_TOOL, 4, "TIER-4"),
+        (WRITING_TOOL | {"decision_consequence": "decision_support"}, 4, "TIER-4"),
     ],
 )
-def test_published_examples_land_in_their_published_tier(factors, tier, rule):
+def test_each_rule_decides_the_kind_of_system_it_was_written_for(factors, tier, rule):
     result = classify(factors)
     assert (result.tier, result.rule_id) == (tier, rule)
 
@@ -71,6 +73,7 @@ def test_published_examples_land_in_their_published_tier(factors, tier, rule):
         (MEMO_SUMMARY, {"autonomy": "human_on_the_loop"}, "TIER-3"),
         (MEMO_SUMMARY, {"data_sensitivity": "confidential"}, "TIER-3"),
         (WRITING_TOOL, {"decision_consequence": "direct_action"}, "TIER-4"),
+        (WRITING_TOOL, {"decision_consequence": "high_weight_decision_support"}, "TIER-4"),
         (WRITING_TOOL, {"autonomy": "human_in_the_loop"}, "TIER-4"),
         (WRITING_TOOL, {"data_sensitivity": "limited"}, "TIER-4"),
     ],
@@ -79,7 +82,7 @@ def test_one_changed_factor_stops_the_rule(factors, change, rule):
     assert classify(factors | change).rule_id != rule
 
 
-def test_a_combination_no_profile_describes_is_left_undecided():
+def test_a_combination_no_rule_decides_is_left_undecided():
     result = classify(PAYMENT_AGENT | {"impact": "moderate"})
     assert result.tier is None
     assert result.rule_id == "TIER-UNDECIDED"

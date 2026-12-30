@@ -4,11 +4,11 @@ Status: accepted, 2026-12-30
 
 ## Context
 
-Five factors move the tier, and their values make 720 combinations. The rules read from the OCC's four profiles decide 88 of them. The other 632 include real systems, such as an autonomous agent with moderate impact, and the framework does not say what to do with them. Reporting only "undecided" would leave most inventories without a useful answer. Picking a tier would be a guess.
+Five factors move the tier, and their values make 720 combinations. The rules read from the OCC's four profiles decide 88 of them. The other 632 include real systems, such as an autonomous agent with moderate impact, and the framework does not say what to do with them. Reporting only "undecided" would tell a reader nothing about how serious the system is. Picking a tier would be a guess.
 
 ## Decision
 
-An undecided system keeps no tier and gets a range. The one assumption is that more risk on a factor never makes a tier looser. A system at least as risky as some Tier 2 system on every factor is therefore Tier 2 or stricter, and a system no riskier than some Tier 1 system can be as strict as Tier 1.
+An undecided system keeps no tier and gets a range. The main assumption is that more risk on a factor never makes a tier looser. It rests on two choices of ours: the order of each factor scale, and reading a factor that a profile does not mention as "any value". A system at least as risky as some Tier 2 system on every factor is therefore Tier 2 or stricter, and a system no riskier than some Tier 1 system can be as strict as Tier 1.
 
 The range narrows 560 of the 632 undecided combinations. The other 72 could be any tier, and the report says so.
 
