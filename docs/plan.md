@@ -1,6 +1,6 @@
 # Plan for 1.0
 
-Draft. Items marked [A1] to [A5] are assumptions the owner has not confirmed.
+Accepted by the owner on December 30, 2026.
 
 ## Who it is for
 
@@ -17,16 +17,16 @@ The first user is the person who has to answer for one Tier 1 AI agent at a US n
 
 ## Success
 
-- [A1] Three practitioners outside this project each run it on one system, real or disguised, by March 31, 2027. Today the number is zero.
-- [A2] It counts as useful if each finds at least one gap they did not know about, and they reject no more than 20 percent of the findings.
+- Three practitioners outside this project each run it on one system, real or disguised, by March 31, 2027. Today the number is zero.
+- It counts as useful if each finds at least one gap they did not know about, and they reject no more than 20 percent of the findings.
 
 ## From release candidate to 1.0
 
-1.0 means the input format, the JSON fields and the rule set are stable. [A3] It ships when the owner accepts it, and A1 and A2 are tested afterwards. The README keeps saying that no bank has used it until one has.
+1.0 means the input format, the JSON fields and the rule set are stable. It ships when the owner accepts it, and the two measures above are tested afterwards. The README keeps saying that no bank has used it until one has.
 
 ## When to stop
 
-[A4] Archive the project if any of these happens:
+Archive the project if any of these happens:
 
 - The OCC publishes its own assessment method or evidence list
 - The rules fall more than 90 days behind a revision of the framework
@@ -36,4 +36,4 @@ If fewer than three have run it by March 31, 2027, add nothing new and decide wi
 
 ## Support
 
-[A5] One maintainer, best effort, latest release only.
+One maintainer, best effort, latest release only.
