@@ -38,6 +38,11 @@ def test_a_bank_can_change_the_freshness_windows(write):
     assert (freshness.tier_1_months, freshness.other_months) == (3, 9)
 
 
+def test_changing_one_window_keeps_the_other_default(write):
+    freshness = load_inventory(write(inventory(freshness={"tier_1_months": 3}))).freshness
+    assert (freshness.tier_1_months, freshness.other_months) == (3, 12)
+
+
 @pytest.mark.parametrize("months", [0, -1, 61, "six", True, 1.5])
 def test_nonsense_freshness_windows_are_refused(write, months):
     found = problems(write(inventory(freshness={"tier_1_months": months})))
@@ -201,6 +206,8 @@ def test_a_bad_system_field_is_refused(write, change, expected):
         ),
         ({"format": True}, "format: must be 1"),
         ({"format": 1.0}, "format: must be 1"),
+        ({"systems": "x"}, "systems: must be a list"),
+        ({"systems": None}, "systems: required"),
         ({"systems": ["x"]}, "systems[0]: must be a set of named fields"),
     ],
 )
