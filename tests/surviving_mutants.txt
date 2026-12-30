@@ -11,3 +11,23 @@ evidence.py | not source | False
 evidence.py | r.source_check.startswith("file") | True
 # PyYAML always gives a position. The check is there in case it does not.
 yamlio.py | mark | True
+# An owner is required, so an empty performer never matches one.
+assess.py | bool(one) | True
+# Only a dated record can be ready, so these never lack a date.
+assess.py | i.expires_on | True
+assess.py | item.expires_on | False
+assess.py | item.expires_on | True
+assess.py | day | False
+assess.py | day | True
+# With no extra threats to name, nothing is left out.
+assess.py | field.also_named | True
+# Every system here that runs the tests has chown.
+cli.py | hasattr(os, "chown") | True
+# The allowed values are all text, so nothing else can be among them.
+fields.py | not isinstance(value, str) | False
+# The name to use when a whole file is wrong, which is refused before this point.
+fields.py | "inventory" | False
+fields.py | "inventory" | True
+# A system with no valid date is refused, so the stand-in is never used.
+inventory.py | dt.date.min | False
+inventory.py | dt.date.min | True

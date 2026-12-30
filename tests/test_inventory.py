@@ -264,3 +264,20 @@ def test_the_size_limits_themselves_are_accepted(write):
     assert len(problems(write(text))) == 1000
     exact = "#" * (2_000_000 - 1) + "\n"
     assert problems(write(exact)) == ["inventory.yaml: must be a set of named fields"]
+
+
+@pytest.mark.parametrize("value", ["2026-W01-1", "20260601"])
+def test_a_date_in_another_iso_form_is_refused(write, value):
+    found = problems(write(inventory(system(last_material_change=value))))
+    assert found == ["systems[0].last_material_change: must be a date written YYYY-MM-DD"]
+
+
+def test_a_number_is_not_an_id(write):
+    found = problems(write(inventory(system(id=5))))
+    assert found == ["systems[0].id: must be lower-case words joined by hyphens"]
+
+
+def test_a_missing_flag_is_one_problem(write):
+    data = inventory()
+    del data["synthetic"]
+    assert problems(write(data)) == ["synthetic: required"]

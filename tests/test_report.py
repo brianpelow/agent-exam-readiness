@@ -835,11 +835,18 @@ def test_one_clear_system_reads_in_the_singular(write, tmp_path):
     assert "1 system has no gaps in the records supplied" in run_all(write, tmp_path)[1]
 
 
-def test_a_new_first_report_is_removed_when_the_second_cannot_be_written(tmp_path):
-    (tmp_path / "taken").mkdir()
-    outputs = ["--html", str(tmp_path / "r.html"), "--json", str(tmp_path / "taken")]
+def test_a_new_first_report_is_removed_when_the_second_cannot_be_written(tmp_path, monkeypatch):
+    real = Path.replace
+
+    def refuse_json(self, target):
+        if str(target).endswith(".json"):
+            raise PermissionError("in use")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", refuse_json)
+    outputs = ["--html", str(tmp_path / "r.html"), "--json", str(tmp_path / "r.json")]
     assert main(["check", str(SAMPLE), *AS_OF, *outputs]) == 2
-    assert [p.name for p in tmp_path.iterdir()] == ["taken"]
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_a_long_gate_line_is_cut(write, capsys):
@@ -1023,3 +1030,33 @@ def test_a_group_that_cannot_be_kept_loses_access(tmp_path, monkeypatch):
     monkeypatch.setattr("exam_readiness.cli.os.chown", refuse)
     main(command)
     assert out.stat().st_mode & 0o777 == 0o600
+
+
+def test_an_undated_record_has_no_dates_in_the_json(write, tmp_path):
+    from evidence_samples import record
+
+    write({"records": [record("approval", date=None)]}, "e.yaml")
+    components = run_all(write, tmp_path)[2]["systems"][0]["components"]
+    found = next(i for c in components for i in c["evidence"] if i["kind"] == "approval")
+    assert (found["date"], found["expires_on"]) == (None, None)
+
+
+def test_evidence_that_is_only_old_does_not_blame_a_change(write, tmp_path):
+    from evidence_samples import record
+
+    write({"records": [record("approval", date="2025-10-01")]}, "e.yaml")
+    text = run_all(write, tmp_path, last_material_change="2025-01-01")[1]
+    assert "Stale: approval to operate" in text
+    assert "Stale since the change" not in text
+
+
+def test_a_tier_conflict_comes_before_paperwork_at_a_stricter_tier(write, capsys):
+    strict = {
+        "decision_consequence": "direct_action",
+        "impact": "high",
+        "autonomy": "human_on_the_loop",
+    }
+    paperwork = system(id="paperwork", factors=strict, declared_tier=2)
+    main(["check", str(write(inventory(paperwork, system(declared_tier=4)))), *AS_OF])
+    lines = [x for x in capsys.readouterr().out.splitlines() if "names no" not in x]
+    assert [line.split(":")[0].strip() for line in lines[1:]] == ["memo-helper", "paperwork"]
