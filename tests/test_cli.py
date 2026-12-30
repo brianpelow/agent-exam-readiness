@@ -57,6 +57,10 @@ def test_validate_reads_the_evidence_files_too(write, capsys):
     assert "e.yaml records[0].kind" in capsys.readouterr().err
 
 
+posix_shell = pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX shell")
+
+
+@posix_shell
 def test_a_reader_that_closes_early_causes_no_traceback():
     tool = f"{sys.executable} -m exam_readiness.cli check {SYNTHETIC} --fail-on failed"
     command = f"set -o pipefail; {tool} | true"
@@ -66,6 +70,17 @@ def test_a_reader_that_closes_early_causes_no_traceback():
     assert "BrokenPipe" not in done.stderr
 
 
+def test_a_reader_that_closes_early_is_survived_on_every_system():
+    command = [sys.executable, "-m", "exam_readiness.cli", "check", str(SYNTHETIC)]
+    tool = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    tool.stdout.close()
+    stderr = tool.stderr.read()
+    tool.stderr.close()
+    assert tool.wait() == 0
+    assert "Traceback" not in stderr
+
+
+@posix_shell
 @pytest.mark.parametrize("command", ["check", "validate"])
 @pytest.mark.parametrize("ending", [">&-", "| true", "> /dev/full"])
 def test_losing_the_output_never_looks_like_a_tripped_gate(command, ending):
