@@ -87,8 +87,28 @@ class Fields:
             self.fail(name, "must be true or false")
         return value is True
 
-    def date(self, name: str) -> dt.date | None:
-        value = self.raw(name)
+    def optional_flag(self, name: str) -> bool | None:
+        value = self.raw(name, required=False)
+        if value is not None and not isinstance(value, bool):
+            self.fail(name, "must be true or false")
+            return None
+        return value
+
+    def names(self, name: str) -> tuple[str, ...]:
+        """An optional list of text. A missing list is empty."""
+        value = self.raw(name, required=False)
+        if value is None:
+            return ()
+        if not isinstance(value, list):
+            self.fail(name, "must be a list")
+            return ()
+        if not all(isinstance(entry, str) and entry.strip().isprintable() for entry in value):
+            self.fail(name, "must list text only")
+            return ()
+        return tuple(entry.strip() for entry in value if entry.strip())
+
+    def date(self, name: str, required: bool = True) -> dt.date | None:
+        value = self.raw(name, required)
         if value is None:
             return None
         parsed = parse_date(value)

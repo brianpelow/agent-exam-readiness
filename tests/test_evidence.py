@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+import pytest
+from conftest import inventory, system
+from evidence_samples import record
+
+from exam_readiness.errors import InputError
+from exam_readiness.evidence import load_evidence
+from exam_readiness.inventory import load_inventory
+
+
+@pytest.fixture
+def load(write):
+    def _load(data, evidence: str = "evidence/one.yaml"):
+        write(data, "evidence/one.yaml")
+        return load_evidence(load_inventory(write(inventory(system(evidence=evidence)))))
+
+    return _load
+
+
+def problems(call, *args, **kwargs) -> list[str]:
+    with pytest.raises(InputError) as caught:
+        call(*args, **kwargs)
+    return [str(p) for p in caught.value.problems]
+
+
+def test_records_load(load):
+    (loaded,) = load({"records": [record("approval")]})["memo-helper"]
+    assert (loaded.kind, loaded.values["approved_by"]) == ("approval", "Model Risk Committee")
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"aproved": True}, "aproved: unknown field"),
+        ({"approved": "yes"}, "approved: must be true or false"),
+        ({"approved_by": 4}, "approved_by: must be text"),
+        ({"date": "2026-13-01"}, "date: must be a date written YYYY-MM-DD"),
+        (
+            {"source": "http://example.com"},
+            "source: must be a path inside the inventory folder or an https link",
+        ),
+        (
+            {"source": "../../secret.txt"},
+            "source: must be a path inside the inventory folder or an https link",
+        ),
+        (
+            {"source": "/etc/passwd"},
+            "source: must be a path inside the inventory folder or an https link",
+        ),
+        (
+            {"source": "javascript:alert(1)"},
+            "source: must be a path inside the inventory folder or an https link",
+        ),
+    ],
+)
+def test_a_mistyped_record_is_refused_with_its_location(load, change, message):
+    data = {"records": [record("approval", **change)]}
+    assert problems(load, data) == [f"evidence/one.yaml records[0].{message}"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "change", "message"),
+    [
+        ("validation", {"result": "maybe"}, "result: must be one of pass, fail"),
+        (
+            "validation",
+            {"repeated_runs": -1},
+            "repeated_runs: must be a whole number from 0 to 1000000000",
+        ),
+        ("data_review", {"data_sources": "Queue"}, "data_sources: must be a list"),
+        ("data_review", {"data_sources": [1]}, "data_sources: must list text only"),
+        (
+            "risk_assessment",
+            {"assessed_tier": 5},
+            "assessed_tier: must be a whole number from 1 to 4",
+        ),
+    ],
+)
+def test_each_field_type_is_checked(load, kind, change, message):
+    data = {"records": [record(kind, **change)]}
+    assert problems(load, data) == [f"evidence/one.yaml records[0].{message}"]
+
+
+def test_an_unknown_kind_is_refused(load):
+    (message,) = problems(load, {"records": [{"kind": "vibes"}]})
+    assert message.startswith("evidence/one.yaml records[0].kind: must be one of ")
+
+
+@pytest.mark.parametrize("path", ["../outside.yaml", "/etc/passwd"])
+def test_an_evidence_file_outside_the_folder_is_refused(load, path):
+    assert problems(load, {"records": []}, evidence=path) == [
+        "systems[0].evidence: must be a path inside the inventory folder"
+    ]
+
+
+def test_a_link_that_leads_outside_the_folder_is_refused(load, tmp_path):
+    outside = tmp_path.parent / f"{tmp_path.name}-outside.yaml"
+    outside.write_text("records: []\n", encoding="utf-8")
+    (tmp_path / "link.yaml").symlink_to(outside)
+    assert problems(load, {"records": []}, evidence="link.yaml") == [
+        "systems[0].evidence: must be a path inside the inventory folder"
+    ]
+
+
+def test_a_missing_evidence_file_is_refused(load):
+    assert problems(load, {"records": []}, evidence="none.yaml") == [
+        "none.yaml: is not a readable file"
+    ]
+
+
+def test_an_evidence_file_needs_records(load):
+    assert problems(load, {"record": []}) == [
+        "evidence/one.yaml records: required",
+        "evidence/one.yaml record: unknown field",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("content", "found"), [("Signed minutes.", True), ("", False), (None, False)]
+)
+def test_a_local_source_must_exist_and_hold_something(load, write, content, found):
+    if content is not None:
+        write(content, "documents/minutes.txt")
+    data = {"records": [record("approval", source="documents/minutes.txt")]}
+    assert load(data)["memo-helper"][0].source_found is found
+
+
+def test_a_link_is_accepted_without_being_fetched(load):
+    assert load({"records": [record("approval")]})["memo-helper"][0].source_found is True
+
+
+def test_a_system_without_an_evidence_file_has_no_records(write):
+    assert load_evidence(load_inventory(write(inventory()))) == {"memo-helper": ()}

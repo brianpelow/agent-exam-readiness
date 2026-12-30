@@ -10,7 +10,7 @@ One YAML file lists the systems. `examples/synthetic-bank/inventory.yaml` is a c
 | `freshness` | Optional. `tier_1_months` (default 6) and `other_months` (default 12), from 1 to 60 |
 | `systems` | Up to 1,000 systems |
 
-Each system has an `id`, `name`, `kind` (`agent` or `generative`), `owner`, `purpose`, `last_material_change` (YYYY-MM-DD) and seven `factors`. `declared_tier` is the bank's own tier, 1 to 4, and may be left out.
+Each system has an `id`, `name`, `kind` (`agent` or `generative`), `owner`, `purpose`, `last_material_change` (YYYY-MM-DD) and seven `factors`. `declared_tier` is the bank's own tier, 1 to 4, and may be left out. `evidence` is the path of the system's evidence file, relative to the inventory, and may be left out when there is none.
 
 ## Factors
 
@@ -45,3 +45,17 @@ The OCC names the factors. The words below and their order, riskiest first, are 
 **explainability**: whether an output can be traced to a reason, `not_traceable`, `partly_traceable` or `traceable`. Reported only. No OCC tier profile mentions it.
 
 **provenance**: `vendor_service`, `fine_tuned_third_party` or `in_house`. Reported, and does not move the tier.
+
+## Evidence files
+
+An evidence file holds a list called `records`. [rules.md](rules.md) lists every kind of record and its fields.
+
+```yaml
+records:
+  - kind: shutdown_test
+    date: 2026-10-12
+    performed_by: Technology Resilience
+    source: https://example.com/bank/shutdown-test
+    result: pass
+    seconds_to_stop: 12
+```
