@@ -98,6 +98,6 @@ Related projects of mine: [ai-governance-framework](https://github.com/brianpelo
 
 ## More
 
-[The plan](docs/plan.md) says who this is for, what 1.0 means and what would end the project. The [design records](docs/adr) explain each decision. [How this was built](docs/how-this-was-built.md) covers the AI assistance and what the reviews found. [SECURITY.md](SECURITY.md) has the threat model, and [CONTRIBUTING.md](CONTRIBUTING.md) the rules for changes. If you work in model risk, audit or supervision and disagree with a rule, please open an issue that names it.
+[The plan](docs/plan.md) says who this is for, what 1.0 means and what would end the project. The [design records](docs/adr) explain each decision. [How this was built](docs/how-this-was-built.md) covers the AI assistance and what the reviews found. [SECURITY.md](SECURITY.md) has the threat model, and [CONTRIBUTING.md](CONTRIBUTING.md) the rules for changes. If you work in model risk, audit or supervision and disagree with a rule, please open an issue that names it. If you try it on one system, the [trial form](.github/ISSUE_TEMPLATE/trial.yml) asks for three numbers.
 
 Apache-2.0
