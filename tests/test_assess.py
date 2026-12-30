@@ -80,6 +80,8 @@ def test_complete_current_evidence_is_ready(run):
         ("oversight_review", {"overrides_logged": False}, "failed"),
         ("approval", {"approved_by": None}, "thin"),
         ("approval", {"approved_by": "Head of Credit"}, "thin"),
+        ("approval", {"approved_by": "HEAD OF CREDIT."}, "thin"),
+        ("approval", {"approved": None}, "thin"),
         ("approval", {"approved": False}, "failed"),
         ("validation", {"result": None}, "thin"),
         ("validation", {"result": "fail"}, "failed"),
@@ -108,6 +110,7 @@ def test_complete_current_evidence_is_ready(run):
         ("decision_rebuild", {"decisions_sampled": 0, "decisions_rebuilt": 0}, "thin"),
         ("decision_rebuild", {"decisions_rebuilt": None}, "thin"),
         ("decision_rebuild", {"decisions_rebuilt": 24}, "failed"),
+        ("decision_rebuild", {"decisions_rebuilt": 26}, "thin"),
         ("internal_audit", {"independent_of_builders": False}, "failed"),
         ("internal_audit", {"overdue_findings": 1}, "failed"),
         ("internal_audit", {"overdue_findings": None}, "thin"),
@@ -194,7 +197,7 @@ def test_an_undated_record_does_not_hide_a_dated_one(run):
 def test_a_record_dated_after_the_report_is_ignored_and_mentioned(run):
     found = item(run([record("approval", date="2026-12-31")]), "approval")
     assert found.status == "missing"
-    assert "after the report date" in found.reasons[0]
+    assert "after the report date" in found.notes[0]
 
 
 def test_failed_outranks_stale_and_every_reason_is_kept(run):
@@ -249,7 +252,6 @@ def test_evidence_is_held_to_the_stricter_reading(run, declared, factors, checke
         (1, TIER_1, False),
         (2, TIER_1, True),
         (None, TIER_1, True),
-        (1, TIER_1 | {"impact": "moderate"}, True),
     ],
 )
 def test_a_tier_question_alone_needs_attention(run, declared, factors, attention):
@@ -313,9 +315,83 @@ def test_a_security_test_names_only_the_threat_it_left_out(run):
 
 
 def test_missing_evidence_with_nothing_ignored_gives_no_reason(run):
-    assert item(run(None), "approval").reasons == ()
+    found = item(run(None), "approval")
+    assert (found.reasons, found.notes) == ((), ())
 
 
 def test_a_list_of_blanks_is_thin(run):
     found = item(run([record("data_review", data_sources=[" "])]), "data_review")
     assert found.status == "thin"
+
+
+# The remaining tests come from the independent review of batch 3.
+
+
+def test_an_undated_failure_is_not_hidden_by_a_dated_pass(run):
+    records = [record("shutdown_test"), record("shutdown_test", date=None, result="fail")]
+    assert item(run(records), "shutdown_test").status == "failed"
+
+
+def test_a_later_record_is_mentioned_even_when_an_earlier_one_counts(run):
+    records = [record("approval"), record("approval", date="2026-12-31", approved=False)]
+    found = item(run(records), "approval")
+    assert (found.status, len(found.notes)) == ("ready", 1)
+
+
+@pytest.mark.parametrize("change", [{"date": "2025-01-01"}, {"seconds_to_stop": None}])
+def test_unrequested_evidence_never_opens_a_lesser_gap(run, change):
+    result = run([record("shutdown_test", **change)], factors=TIER_4, declared_tier=4)
+    assert component(result, "2.10").status == "not_expected"
+
+
+def test_thin_vendor_terms_do_not_count_for_a_system_built_in_house(run):
+    in_house = TIER_1 | {"provenance": "in_house"}
+    result = run([record("vendor_review", provider=None)], factors=in_house)
+    assert component(result, "2.9").status == "not_applicable"
+
+
+# Exactly on the limit, so the check must not fire.
+@pytest.mark.parametrize(
+    ("kind", "change"),
+    [
+        ("validation", {"repeated_runs": 2}),
+        ("adversarial_test", {"cases_run": 1}),
+        ("decision_rebuild", {"decisions_sampled": 1, "decisions_rebuilt": 1}),
+        ("privacy_review", {"retention_days": 0}),
+        ("security_test", {"threats_tested": ["Prompt injection", "excessive-permissions"]}),
+    ],
+)
+def test_a_value_on_the_limit_is_ready(run, kind, change):
+    assert item(run([record(kind, **change)]), kind).status == "ready"
+
+
+def test_the_last_year_of_the_calendar_does_not_crash(run):
+    late = dt.date(9999, 12, 30)
+    assert item(run([record("approval", date="9999-12-01")], late), "approval").status == "ready"
+
+
+# A person settles an undecided tier with a complete, current risk assessment.
+MODERATE = TIER_1 | {"impact": "moderate"}  # undecided, Tier 1 or 2
+
+
+def test_a_current_risk_assessment_settles_an_undecided_tier(run):
+    records = [r for r in every_record() if r["kind"] != "risk_assessment"]
+    records.append(record("risk_assessment", assessed_tier=2))
+    result = run(records, factors=MODERATE, declared_tier=2)
+    assert (result.tier.tier, result.comparison) == (None, "settled_by_bank")
+    assert (result.checked_as, result.needs_attention) == (2, False)
+
+
+@pytest.mark.parametrize(
+    ("declared", "change", "comparison"),
+    [
+        (2, {"assessed_tier": 1}, "undecided"),
+        (2, {"assessed_tier": 2, "date": "2026-01-01"}, "undecided"),
+        (2, {"assessed_tier": 2, "rationale": None}, "undecided"),
+        (3, {"assessed_tier": 3}, "bank_less_strict"),
+        (None, {"assessed_tier": 2}, "undecided"),
+    ],
+)
+def test_anything_less_leaves_the_tier_open(run, declared, change, comparison):
+    result = run([record("risk_assessment", **change)], factors=MODERATE, declared_tier=declared)
+    assert (result.comparison, result.checked_as) == (comparison, 1)

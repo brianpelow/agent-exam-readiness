@@ -8,6 +8,7 @@ from __future__ import annotations
 import datetime as dt
 from calendar import monthrange
 from collections import Counter
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from .components import (
@@ -38,6 +39,7 @@ class Item:
     title: str
     status: str
     reasons: tuple[str, ...] = ()
+    notes: tuple[str, ...] = ()
     record: Record | None = None
 
 
@@ -89,6 +91,8 @@ class _Finding:
 def add_months(day: dt.date, months: int) -> dt.date:
     """The same day `months` later, or the last day of a shorter month."""
     year, month = divmod(day.year * 12 + day.month - 1 + months, 12)
+    if year > dt.MAXYEAR:
+        return dt.date.max
     return dt.date(year, month + 1, min(day.day, monthrange(year, month + 1)[1]))
 
 
@@ -97,8 +101,7 @@ def _check(field: Field, value: object) -> _Finding | None:
     if value is None or value == ():
         return _Finding("thin", f"does not state {label}")
     match field:
-        case Names(must_include=needed) if set(needed) - set(value):  # type: ignore[arg-type]
-            left = [name.replace("_", " ") for name in needed if name not in value]  # type: ignore[operator]
+        case Names(must_include=needed) if left := _left_out(needed, value):  # type: ignore[arg-type]
             return _Finding("thin", f"{label} does not cover {' or '.join(left)}")
         case Confirmed(failure=failure) if value is False:
             return _Finding("failed", failure)
@@ -111,30 +114,86 @@ def _check(field: Field, value: object) -> _Finding | None:
     return None
 
 
-def _cross_check(record: Record, system: System) -> _Finding | None:
-    """Checks that need more than one field."""
-    values = record.values
-    if record.kind == "risk_assessment":
-        assessed = values["assessed_tier"]
-        if assessed and system.declared_tier and assessed != system.declared_tier:
-            return _Finding(
-                "thin",
-                f"assessed as Tier {assessed}, but the inventory says Tier {system.declared_tier}",
-            )
-    if record.kind == "approval" and values["approved_by"] == system.owner:
-        return _Finding("thin", "the system's owner approved it")
-    if record.kind == "decision_rebuild":
-        sampled, rebuilt = values["decisions_sampled"], values["decisions_rebuilt"]
-        if sampled and rebuilt is not None and rebuilt < sampled:  # type: ignore[operator]
-            return _Finding("failed", f"only {rebuilt} of {sampled} decisions could be rebuilt")
+def _plain(text: object) -> str:
+    """Letters and digits only, lower case, for comparing names people typed."""
+    return "".join(c for c in str(text).casefold() if c.isalnum())
+
+
+def _left_out(needed: tuple[str, ...], given: tuple[str, ...]) -> list[str]:
+    have = {_plain(name) for name in given}
+    return [name.replace("_", " ") for name in needed if _plain(name) not in have]
+
+
+@dataclass(frozen=True)
+class CrossCheck:
+    """A check that needs more than one field. `finds` returns a reason, or None."""
+
+    id: str
+    kind: str
+    status: str
+    summary: str
+    finds: Callable[[Mapping, System], str | None]
+
+
+def _other_tier(values: Mapping, system: System) -> str | None:
+    assessed, declared = values["assessed_tier"], system.declared_tier
+    if assessed and declared and assessed != declared:
+        return f"assessed as Tier {assessed}, but the inventory says Tier {declared}"
     return None
+
+
+def _own_approval(values: Mapping, system: System) -> str | None:
+    same = values["approved_by"] and _plain(values["approved_by"]) == _plain(system.owner)
+    return "the system's owner approved it" if same else None
+
+
+def _not_rebuilt(values: Mapping, system: System) -> str | None:
+    sampled, rebuilt = values["decisions_sampled"], values["decisions_rebuilt"]
+    if sampled and rebuilt is not None and rebuilt < sampled:
+        return f"only {rebuilt} of {sampled} decisions could be rebuilt"
+    return None
+
+
+def _too_many_rebuilt(values: Mapping, system: System) -> str | None:
+    sampled, rebuilt = values["decisions_sampled"], values["decisions_rebuilt"]
+    if sampled and rebuilt is not None and rebuilt > sampled:
+        return f"says {rebuilt} decisions were rebuilt from a sample of {sampled}"
+    return None
+
+
+CROSS_CHECKS = (
+    CrossCheck(
+        "CROSS-TIER",
+        "risk_assessment",
+        "thin",
+        "The assessed tier differs from the bank's tier in the inventory",
+        _other_tier,
+    ),
+    CrossCheck("CROSS-OWNER", "approval", "thin", "The system's owner approved it", _own_approval),
+    CrossCheck(
+        "CROSS-REBUILD",
+        "decision_rebuild",
+        "failed",
+        "Fewer decisions were rebuilt than sampled",
+        _not_rebuilt,
+    ),
+    CrossCheck(
+        "CROSS-SAMPLE",
+        "decision_rebuild",
+        "thin",
+        "More decisions were rebuilt than sampled, which cannot be right",
+        _too_many_rebuilt,
+    ),
+)
 
 
 def _findings(
     record: Record, needed: Evidence, system: System, months: int, as_of: dt.date
 ) -> list[_Finding]:
     found = [_check(field, record.values[field.name]) for field in needed.fields]
-    found.append(_cross_check(record, system))
+    for check in CROSS_CHECKS:
+        if check.kind == record.kind and (reason := check.finds(record.values, system)):
+            found.append(_Finding(check.status, reason))
     if record.date is None:
         found.append(_Finding("thin", "has no date"))
     else:
@@ -162,19 +221,22 @@ def _item(
 ) -> Item:
     matching = [r for r in records if r.kind == needed.kind]
     usable = [r for r in matching if r.date is None or r.date <= as_of]
-    if not usable:
-        ignored = len(matching)
-        reasons = (f"{ignored} dated after the report date, not counted",) if ignored else ()
-        return Item(needed.kind, needed.title, absent, reasons)
+    late = len(matching) - len(usable)
+    notes = (f"{late} dated after the report date, not counted",) if late else ()
     latest = max((r.date for r in usable if r.date), default=None)
     results = []
-    for record in (r for r in usable if r.date == latest):
+    for record in usable:
         found = _findings(record, needed, system, months, as_of)
         status = found[0].status if found else "ready"
-        results.append(
-            Item(needed.kind, needed.title, status, tuple(f.reason for f in found), record)
-        )
-    return min(results, key=lambda item: STATUSES.index(item.status))
+        # An undated failure cannot be shown to be older than a pass, so it counts.
+        if record.date == latest or (record.date is None and status == "failed"):
+            reasons = tuple(f.reason for f in found)
+            results.append(Item(needed.kind, needed.title, status, reasons, notes, record))
+    worst = min(results, key=lambda item: STATUSES.index(item.status), default=None)
+    # Evidence nobody asked for can only show a failure. It never opens a lesser gap.
+    if worst is None or (absent != "missing" and worst.status != "failed"):
+        return Item(needed.kind, needed.title, absent, notes=notes)
+    return worst
 
 
 def _absent(component: Component, system: System, tier: int) -> str:
@@ -186,20 +248,19 @@ def _absent(component: Component, system: System, tier: int) -> str:
     return "missing"
 
 
-def _system(
-    system: System, records: tuple[Record, ...], freshness: Freshness, as_of: dt.date
-) -> SystemResult:
-    tier = classify(system.factors)
-    checked_as = min(tier.strictest, system.declared_tier or tier.strictest)
-    months = freshness.tier_1_months if checked_as == 1 else freshness.other_months
-    components = []
+def _components(
+    system: System, records: tuple[Record, ...], freshness: Freshness, as_of: dt.date, tier: int
+) -> tuple[ComponentResult, ...]:
+    """Every component, held to one tier."""
+    months = freshness.tier_1_months if tier == 1 else freshness.other_months
+    results = []
     for component in COMPONENTS:
-        absent = _absent(component, system, checked_as)
+        absent = _absent(component, system, tier)
         items = tuple(
             _item(needed, records, system, months, as_of, absent) for needed in component.evidence
         )
         worst = min((item.status for item in items), key=STATUSES.index)
-        components.append(
+        results.append(
             ComponentResult(
                 component.id,
                 component.name,
@@ -209,8 +270,30 @@ def _system(
                 component.not_assessed,
             )
         )
+    return tuple(results)
+
+
+def _system(
+    system: System, records: tuple[Record, ...], freshness: Freshness, as_of: dt.date
+) -> SystemResult:
+    tier = classify(system.factors)
     comparison = compare(system.declared_tier, tier)
-    return SystemResult(system, tier, comparison, checked_as, tuple(components))
+    checked_as = min(tier.strictest, system.declared_tier or tier.strictest)
+    components = _components(system, records, freshness, as_of, checked_as)
+    if comparison == "undecided" and system.declared_tier and _tier_is_settled(components):
+        comparison = "settled_by_bank"
+        checked_as = system.declared_tier
+        components = _components(system, records, freshness, as_of, checked_as)
+    return SystemResult(system, tier, comparison, checked_as, components)
+
+
+def _tier_is_settled(components: tuple[ComponentResult, ...]) -> bool:
+    """A complete, current risk assessment that agrees with the bank's tier is the decision."""
+    return any(
+        item.kind == "risk_assessment" and item.status == "ready"
+        for component in components
+        for item in component.items
+    )
 
 
 def _worst_first(result: SystemResult) -> tuple:

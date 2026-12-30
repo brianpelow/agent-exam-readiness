@@ -51,10 +51,12 @@ Every record also needs a `date`, a `performed_by` and a `source`. The source is
 | `stale` | Older than the window, or from before the last material change |
 | `thin` | The record leaves something out |
 | `ready` | None of the above |
-| `not_expected` | Not asked for at Tier 4. A record that shows a failure still counts |
-| `not_applicable` | Vendor terms for a system built in house |
+| `not_expected` | Not asked for at Tier 4. A record that shows a failure still counts, and nothing else does |
+| `not_applicable` | Vendor terms for a system built in house, with the same exception |
 
-A system is held to the stricter of the bank's tier and the strictest tier the rules allow. When two records of a kind exist, the latest counts. On the same day, the worse one does. Records dated after the report date are not counted.
+A system is held to the stricter of the bank's tier and the strictest tier the rules allow. An undecided system is settled when the bank's tier is inside the range and a ready risk assessment gives the same tier. It is then held to the bank's tier.
+
+When two records of a kind exist, the latest counts. On the same day, the worse one does. A failure with no date always counts. Records dated after the report date are mentioned and not counted.
 
 | Component | Pillars | Record | Fields | Tier 4 |
 |---|---|---|---|---|
@@ -76,6 +78,15 @@ A system is held to the stricter of the bank's tier and the strictest tier the r
 | 2.15 Internal audit and independent challenge | Assurance | `internal_audit` | `independent_of_builders` (`true`, or the check fails); `overdue_findings` (number, more than 0 fails) | no |
 | 2.16 Reporting and transparency | Oversight | `management_report` | `reported_to` (text); `matches_inventory` (`true`, or the check fails) | yes |
 
-Three checks read more than one field. An approval by the system's own owner is thin. A risk assessment that disagrees with the inventory's tier is thin. A rebuild test that recovers fewer decisions than it sampled fails.
+Each field check is identified by its record and field, such as `shutdown_test.result`.
+
+## Checks that read more than one field
+
+| ID | Record | Status | When |
+|---|---|---|---|
+| CROSS-TIER | `risk_assessment` | `thin` | The assessed tier differs from the bank's tier in the inventory |
+| CROSS-OWNER | `approval` | `thin` | The system's owner approved it |
+| CROSS-REBUILD | `decision_rebuild` | `failed` | Fewer decisions were rebuilt than sampled |
+| CROSS-SAMPLE | `decision_rebuild` | `thin` | More decisions were rebuilt than sampled, which cannot be right |
 
 Agent identity, delegation and signing belong to component 2.11 and are not assessed.

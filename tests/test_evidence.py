@@ -132,3 +132,33 @@ def test_a_link_is_accepted_without_being_fetched(load):
 
 def test_a_system_without_an_evidence_file_has_no_records(write):
     assert load_evidence(load_inventory(write(inventory()))) == {"memo-helper": ()}
+
+
+@pytest.mark.parametrize("source", ["evidence/one.yaml", "inventory.yaml"])
+def test_an_input_file_cannot_be_its_own_source(load, source):
+    assert problems(load, {"records": [record("approval", source=source)]}) == [
+        "evidence/one.yaml records[0].source: "
+        "must point at a document, not at the inventory or evidence file"
+    ]
+
+
+def test_a_blank_source_file_holds_nothing(load, write):
+    write(" \n\n", "blank.txt")
+    assert (
+        load({"records": [record("approval", source="blank.txt")]})["memo-helper"][0].source_found
+        is False
+    )
+
+
+@pytest.mark.parametrize("source", ["https://", "https://?", "https://.", "https://a b"])
+def test_a_link_needs_a_host(load, source):
+    assert len(problems(load, {"records": [record("approval", source=source)]})) == 1
+
+
+def test_a_loop_of_links_is_refused(load, tmp_path):
+    (tmp_path / "loop").symlink_to(tmp_path / "loop")
+    data = {"records": [record("approval", source="loop")]}
+    try:
+        assert load(data)["memo-helper"][0].source_found is False
+    except InputError as error:
+        assert len(error.problems) == 1

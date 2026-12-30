@@ -69,7 +69,12 @@ class Inventory:
     synthetic: bool
     freshness: Freshness
     systems: tuple[System, ...]
-    folder: Path
+    path: Path
+
+    @property
+    def folder(self) -> Path:
+        """Evidence and source paths are relative to this folder."""
+        return self.path.parent
 
 
 def _freshness(top: Fields, problems: list[Problem]) -> Freshness:
@@ -147,4 +152,4 @@ def load_inventory(path: Path) -> Inventory:
     top.finish()
     if problems:
         raise InputError(problems)
-    return Inventory(institution, synthetic, freshness, tuple(systems), path.resolve().parent)
+    return Inventory(institution, synthetic, freshness, tuple(systems), path.resolve())
