@@ -12,7 +12,7 @@ The tool runs locally or in CI. It reads YAML files that several teams may edit 
 
 | Threat | Protection | What remains |
 |---|---|---|
-| An inventory tries to run code or exhaust memory | Strict YAML with no tags, aliases or merge keys. Limits of 2 MB a file, 20 MB of evidence and 1,000 systems | Hostile files inside those limits can still take a few minutes. Set a time limit on the CI job |
+| An inventory tries to run code or exhaust memory | Strict YAML with no tags, aliases or merge keys. Limits of 2 MB a file, 20 MB of evidence and 1,000 systems | Hostile files inside those limits can still take ten minutes or more. Set a time limit on the CI job |
 | An input hides a value behind another | Repeated keys, unknown fields and unknown values are refused | None known |
 | A path reaches outside the inventory folder | Evidence and source paths that leave the folder are refused, including through links | None known |
 | A report overwrites something it should not | Inputs and source documents are never replaced. Drafts use a random name and will not follow a planted link | A report path given on the command line is replaced, as asked |
