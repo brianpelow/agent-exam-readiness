@@ -30,4 +30,12 @@ uv run python scripts/mutate.py tiers.py     # one module, about a minute
 - Add checks for agent identity, delegation or signing. They are out of scope and reported as not assessed.
 - Tag, publish or announce a release.
 
+## Before a merge
+
+1. CI is green.
+2. An agent that did not write the change reviews it against [docs/contract.md](docs/contract.md) and tries to break it. Give it the change and the contract, and leave out your own reasoning.
+3. The findings are in the pull request, each one fixed with a test or left open with a reason.
+
+A change to the contract, the plan or a claim in the README also needs the owner.
+
 Write the failing test first. Stop and report if two attempts at the same problem fail.

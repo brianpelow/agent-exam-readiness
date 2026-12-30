@@ -7,7 +7,7 @@ Only the owner publishes a release. An agent may prepare one and stops before st
 3. Run the Mutation workflow by hand and read the result.
 4. Publish a GitHub release with a tag such as `v1.0.0`.
 
-Publishing starts the Release workflow. It builds the package, lists its dependencies in a CycloneDX file, signs a statement of where the build came from, and attaches the files to the release. Anyone can check a download:
+Publishing starts the Release workflow. It stops if the tag and the version differ. Then it runs the tests, builds the package, lists its dependencies in a CycloneDX file, signs a statement of where the build came from, and attaches the files to the release. Anyone can check a download:
 
 ```bash
 gh attestation verify agent_exam_readiness-1.0.0-py3-none-any.whl --repo brianpelow/agent-exam-readiness

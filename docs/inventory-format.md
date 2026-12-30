@@ -53,7 +53,7 @@ The OCC names the factors. The words below and their order, riskiest first, are 
 
 ## Evidence files
 
-An evidence file holds a list called `records`. [rules.md](rules.md) lists every kind of record, its fields and what each one means. Local `source` paths start from the inventory's folder, not from the evidence file. `exam-readiness validate` checks the format of the inventory and every evidence file.
+An evidence file holds a list called `records`. It may also state `format: 1`, which a later format will require. [rules.md](rules.md) lists every kind of record, its fields and what each one means. Local `source` paths start from the inventory's folder, not from the evidence file. `exam-readiness validate` checks the format of the inventory and every evidence file.
 
 ```yaml
 records:

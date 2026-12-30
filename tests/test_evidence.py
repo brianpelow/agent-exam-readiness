@@ -219,3 +219,23 @@ def test_one_bad_file_stops_at_the_problem_limit(write, monkeypatch):
     with pytest.raises(InputError) as caught:
         load_evidence(load_inventory(write(inventory(system(evidence="e.yaml")))))
     assert len(caught.value.problems) == 2
+
+
+def test_refused_files_count_toward_the_limit(write, monkeypatch):
+    monkeypatch.setattr("exam_readiness.evidence.MAX_TOTAL_BYTES", 100)
+    write("- [" + "x" * 40, "bad.yaml")
+    systems = [system(id=f"s{n}", evidence="bad.yaml") for n in range(9)]
+    with pytest.raises(InputError) as caught:
+        load_evidence(load_inventory(write(inventory(*systems))))
+    assert len(caught.value.problems) == 4
+
+
+@pytest.mark.parametrize(("version", "accepted"), [(1, True), (2, False), (True, False)])
+def test_an_evidence_file_may_name_its_format(write, version, accepted):
+    write({"format": version, "records": []}, "e.yaml")
+    inventory_ = load_inventory(write(inventory(system(evidence="e.yaml"))))
+    if accepted:
+        assert load_evidence(inventory_).records == {"memo-helper": ()}
+        return
+    with pytest.raises(InputError, match="format must be 1"):
+        load_evidence(inventory_)

@@ -1,6 +1,7 @@
 """Find conditions no test protects.
 
-Forces each condition in the package to True, then False, and runs the tests each time.
+Forces each condition, and each part of an and/or, to True, then False, and runs the tests
+each time.
 A version that still passes is a survivor. Survivors judged harmless are listed in
 tests/surviving_mutants.txt. Any other survivor fails the run.
 """
@@ -29,6 +30,10 @@ def conditions(tree: ast.AST) -> Iterator[ast.expr]:
             yield node.test
         elif isinstance(node, ast.comprehension):
             yield from node.ifs
+        elif isinstance(node, ast.BoolOp):
+            yield from node.values
+        elif isinstance(node, ast.match_case) and node.guard:
+            yield node.guard
 
 
 def mutants(name: str) -> Iterator[tuple[str, str]]:

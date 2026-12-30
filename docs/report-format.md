@@ -38,7 +38,7 @@ Compare two reports over time only when `rule_set` and `edition` match.
 | `bank_tier` | The bank's own tier, or null |
 | `rules_tier` | The tier the rules give, or null when they cannot decide |
 | `rules_range` | The strictest and loosest tier the rules allow |
-| `rule` | The rule that decided, or null |
+| `rule` | The rule that decided, or null when none did |
 | `decided_by` | The factors that rule used |
 | `not_weighed` | Factors at their riskiest value that the tier profile does not mention |
 | `blocked_by` | For an undecided system, the factors that kept each rule from matching, keyed by rule: `TIER-1`, `TIER-2A`, `TIER-2B`, `TIER-3`, `TIER-4` |

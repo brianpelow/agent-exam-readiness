@@ -43,6 +43,6 @@ At Tier 4 only eight components are expected, because the framework ties scrutin
 
 Someone at the bank has to write the records, and could write a false one. The source link and the named performer are what a reviewer would use to check. The tool can show that evidence is incomplete. It cannot show that evidence is true.
 
-The tool notices one kind of false independence. A record is thin when the system's owner approved it or performed its validation, security, adversarial, reconstruction or audit work. Roles are compared as text, so "Head of Credit" and "Credit Head" match and a different spelling does not.
+The tool notices one kind of false independence. A record is thin when the system's owner approved it or performed its risk assessment, validation, security, adversarial, reconstruction or audit work. Roles are compared as text, so "Head of Credit" and "Credit Head" match and a different spelling does not.
 
 One malformed evidence file stops the whole report, because a report that quietly left out a system would read as good news. In a shared repository, have each team run `exam-readiness validate` on its own change.

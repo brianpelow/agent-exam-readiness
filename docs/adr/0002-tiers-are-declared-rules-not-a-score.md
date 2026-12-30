@@ -15,7 +15,7 @@ The value scale for each factor is ours. So is the reading of each profile. Wher
 - **Tier 1.** The profile covers partly autonomous systems and does not define the term. Here it means the system acts alone on some cases. A person watching in real time is `human_on_the_loop`, which only the Tier 2 profile names.
 - **Tier 1 and 2A.** `direct_action` includes a final decision made without a person, such as real-time credit decisioning.
 - **Tier 3.** High-weight decision support appears only in the Tier 2 profile, so it never lands in Tier 3.
-- **Tier 4.** The profile rules out customer and financial data, and direct action. The rule also rules out any other sensitive data and high-weight decision support.
+- **Tier 4.** The profile rules out customer and financial data, and direct action. The rule also rules out any other sensitive data and high-weight decision support. A system the profile rules out cannot be Tier 4 even when no rule decides, so a bank tier of 4 is flagged.
 
 Two of the seven factors, explainability and provenance, appear in no tier profile. They are reported and do not move the tier.
 

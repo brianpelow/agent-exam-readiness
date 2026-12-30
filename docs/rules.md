@@ -64,7 +64,7 @@ When two records of a kind exist, the latest counts. On the same day, the worse 
 | 2.2 Risk classification and criticality assessment | Risk | `risk_assessment` | `assessed_tier` (1 to 4, thin unless it matches the inventory): the tier the assessment reached<br>`rationale` (text): why | yes |
 | 2.3 Human-in-the-loop and human-on-the-loop controls | Control, Oversight | `oversight_review` | `reviewer_role` (text): who reviews the system's work<br>`can_stop_system` (`true`, or the check fails): that person can halt it<br>`overrides_logged` (`true`, or the check fails): decisions to overrule it are recorded | no |
 | 2.4 Governance and accountability | Oversight | `approval` | `approved_by` (text): who approved it to operate<br>`approved` (`true`, or the check fails): approval was given | yes |
-| 2.5 Model risk management | Control | `validation` | `result` (`pass` or `fail`): how the test ended<br>`repeated_runs` (number, at least 2): times the same test was run, since one run of a generative system proves little | no |
+| 2.5 Model risk management extensions | Control | `validation` | `result` (`pass` or `fail`): how the test ended<br>`repeated_runs` (number, at least 2): times the same test was run, since one run of a generative system proves little | no |
 | 2.6 Data governance | Control | `data_review` | `data_sources` (list): data the system reads<br>`access_reviewed` (`true`, or the check fails): who and what can reach that data was reviewed | yes |
 | 2.7 Privacy | Control | `privacy_review` | `retention_days` (number): how long inputs and outputs are kept<br>`vendor_training_blocked` (`true`, or the check fails): the vendor cannot train models on the bank's data. Not checked for systems built in house | yes |
 | 2.8 Compliance | Control | `compliance_review` | `obligations` (list): laws and rules that apply<br>`outputs_tested` (`true`, or the check fails): outputs were tested against them | no |
@@ -86,7 +86,7 @@ Each field check is identified by its record and field, such as `shutdown_test.r
 |---|---|---|---|
 | CROSS-TIER | `risk_assessment` | `thin` | The assessed tier differs from the bank's tier in the inventory |
 | CROSS-OWNER | `approval` | `thin` | The system's owner approved it |
-| CROSS-PERFORMER | `validation`, `security_test`, `adversarial_test`, `decision_rebuild`, `internal_audit` | `thin` | The system's owner performed work that should be independent |
+| CROSS-PERFORMER | `risk_assessment`, `validation`, `security_test`, `adversarial_test`, `decision_rebuild`, `internal_audit` | `thin` | The system's owner performed work that should be independent |
 | CROSS-REBUILD | `decision_rebuild` | `failed` | Fewer decisions were rebuilt than sampled |
 | CROSS-SAMPLE | `decision_rebuild` | `thin` | More decisions were rebuilt than sampled, which cannot be right |
 

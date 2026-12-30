@@ -141,7 +141,7 @@ COMPONENTS: tuple[Component, ...] = (
     ),
     Component(
         "2.5",
-        "Model risk management",
+        "Model risk management extensions",
         ("Control",),
         (Evidence("validation", "Validation", (Result(), Count("repeated_runs", least=2))),),
     ),

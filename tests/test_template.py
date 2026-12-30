@@ -38,7 +38,7 @@ def test_each_blank_record_says_when_it_applies_and_what_to_enter(capsys):
     lines = capsys.readouterr().out.splitlines()
     assert "  # 2.4 Governance and accountability." in lines
     assert "  # 2.9 Third-party and vendor risk. Vendor systems only." in lines
-    assert "  # 2.5 Model risk management. Not asked for at Tier 4." in lines
+    assert "  # 2.5 Model risk management extensions. Not asked for at Tier 4." in lines
     assert "    # number: time from the stop order to the last action" in lines
     assert "    # number, at least 1: hostile or unusual cases tried" in lines
     assert "    # list: data the system reads" in lines

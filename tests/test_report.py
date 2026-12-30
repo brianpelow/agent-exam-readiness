@@ -506,11 +506,14 @@ def test_a_failed_control_comes_before_paperwork_at_a_stricter_tier(write, capsy
         "impact": "high",
         "autonomy": "autonomous",
     }
-    paperwork = system(id="paperwork", factors=top, declared_tier=1)
+    write({"records": [record("shutdown_test")]}, "tested.yaml")
+    paperwork = system(id="paperwork", factors=top, declared_tier=1, evidence="tested.yaml")
     failed = system(id="failed", evidence="bad.yaml")
-    main(["check", str(write(inventory(paperwork, failed))), *AS_OF])
-    lines = capsys.readouterr().out.splitlines()
-    assert [line.split(":")[0].strip() for line in lines[1:]] == ["failed", "paperwork"]
+    untested = system(id="untested", factors=top, declared_tier=1)
+    main(["check", str(write(inventory(paperwork, failed, untested))), *AS_OF])
+    lines = [line for line in capsys.readouterr().out.splitlines() if "names no" not in line]
+    order = [line.split(":")[0].strip() for line in lines[1:]]
+    assert order == ["untested", "failed", "paperwork"]
 
 
 def test_a_draft_never_replaces_anything_beside_the_report(write):
@@ -534,7 +537,7 @@ GATE = ["check", str(SAMPLE), *AS_OF, "--fail-on"]
 def test_deleting_failed_evidence_does_not_pass_the_documented_gate(write):
     from evidence_samples import record
 
-    documented = "failed,missing,thin,tier-conflict"
+    documented = "failed,missing,thin,tier-conflict,not-declared"
     assert f"--fail-on {documented}" in (SAMPLE.parents[2] / "README.md").read_text("utf-8")
     kept = [r for r in complete(3) if r["kind"] != "security_test"]
     path = write(inventory(system(evidence="e.yaml")))
@@ -554,7 +557,7 @@ def test_gating_failed_alone_warns(capsys):
 
 
 def test_the_gate_names_the_systems(capsys):
-    assert main([*GATE, "tier-conflict"]) == 1
+    assert main([*GATE, "tier-conflict,not-declared"]) == 1
     assert capsys.readouterr().err == (
         "Gate: found tier-conflict (collections-outreach-agent, payment-release-agent)\n"
     )
@@ -667,10 +670,11 @@ def test_json_from_a_real_bank_is_marked_confidential(write, tmp_path, sample):
 def test_page_one_states_the_decisions_before_the_table(sample):
     text = Page(sample[0]).text
     decisions = (
-        "Two decisions are yours: whether the 2 systems with a failed control keep running while "
-        "they are fixed, and which tier applies to the 2 systems the bank rates less strictly than "
-        "these rules allow. The owners named below close the other gaps, which are missing, old "
-        "or incomplete records."
+        "Three decisions are yours: whether the 2 systems with a failed control keep running "
+        "while they are fixed, whether the 2 systems held to Tier 1 with no current shutdown test "
+        "keep running until they are tested, and which tier applies to the 2 systems the bank "
+        "rates less strictly than these rules allow. Until a tier is settled, evidence is checked "
+        "at the stricter one. The owners named below close the other gaps."
     )
     assert text.index(decisions) < text.index("System and owner")
 
@@ -748,9 +752,10 @@ def lead(write, tmp_path, *systems: dict) -> str:
     return unescape(out.read_text("ascii").split('<p class="lead">')[1].split("</p>")[0])
 
 
-ONLY_GAPS = "The owners named below close the gaps, which are missing, old or incomplete records."
+ONLY_GAPS = "The owners named below close the gaps."
 OTHER_GAPS = ONLY_GAPS.replace("the gaps", "the other gaps")
 ONE = "One decision is yours:"
+MEANWHILE = "Until a tier is settled, evidence is checked at the stricter one."
 
 
 @pytest.mark.parametrize(
@@ -764,11 +769,12 @@ ONE = "One decision is yours:"
         (
             {"declared_tier": 4},
             f"{ONE} which tier applies to the system the bank rates less strictly than these "
-            f"rules allow. {OTHER_GAPS}",
+            f"rules allow. {MEANWHILE} {OTHER_GAPS}",
         ),
         (
             {"factors": TWO_OR_THREE, "declared_tier": 2},
-            f"{ONE} which tier applies to the system these rules cannot place. {OTHER_GAPS}",
+            f"{ONE} which tier applies to the system these rules cannot place. "
+            f"{MEANWHILE} {OTHER_GAPS}",
         ),
     ],
 )
@@ -845,3 +851,119 @@ def test_the_json_says_how_each_source_was_checked(write, tmp_path, source, chec
         if item["kind"] == "approval"
     ]
     assert found[0]["source_check"] == check
+
+
+# The remaining tests come from the second, cold board review.
+
+
+def test_a_rejected_tier_4_is_flagged_and_gated(write, tmp_path):
+    write({"records": complete(4)}, "e.yaml")
+    change = {"autonomy": "human_controlled", "data_sensitivity": "customer_or_financial"}
+    code, text, data = run_all(
+        write, tmp_path, "--fail-on", "tier-conflict", factors=change, declared_tier=4
+    )
+    assert (code, data["systems"][0]["rules_range"][1]) == (1, 3)
+    assert "Tier conflict" in text
+
+
+def test_an_untested_tier_1_system_is_a_decision_until_it_has_a_ready_test(write, tmp_path):
+    factors = {
+        "decision_consequence": "direct_action",
+        "reversibility": "irreversible",
+        "impact": "high",
+        "autonomy": "autonomous",
+    }
+    asks = "held to Tier 1 with no current shutdown test"
+    for records, expected in ([], True), (complete(1), False):
+        write({"records": records}, "e.yaml")
+        change = system(evidence="e.yaml", factors=factors, declared_tier=1)
+        assert (asks in lead(write, tmp_path, change)) is expected
+
+
+def test_stale_evidence_names_the_change_that_caused_it(sample):
+    page_one = Page(sample[0]).text.split("Evidence for each system")[0]
+    assert "Stale since the change on 2026-11-16: human oversight review, validation" in page_one
+
+
+def test_the_gate_says_which_record_and_why(capsys):
+    main([*GATE, "failed,missing,thin", "--system", "fraud-hold-agent"])
+    assert capsys.readouterr().err.splitlines()[1:] == [
+        "  fraud-hold-agent shutdown_test failed: the test failed",
+        "  fraud-hold-agent decision_rebuild failed: only 22 of 25 decisions could be rebuilt",
+    ]
+
+
+def test_a_long_list_of_gated_records_is_cut(write, capsys):
+    systems = [system(id=f"s{number}") for number in range(9)]
+    main(["check", str(write(inventory(*systems))), *AS_OF, "--fail-on", "missing"])
+    lines = capsys.readouterr().err.splitlines()
+    assert len(lines) == 52
+    assert lines[1] == "  s0 purpose_statement missing: no record"
+    assert lines[-1].startswith("  and ")
+
+
+def test_a_blank_bank_tier_does_not_pass_quietly(capsys):
+    main([*GATE, "tier-conflict"])
+    assert "Add not-declared." in capsys.readouterr().err
+
+
+def test_a_system_with_no_evidence_file_says_so(write, capsys):
+    main(["check", str(write(inventory())), *AS_OF])
+    assert "memo-helper: the inventory names no evidence file" in capsys.readouterr().out
+
+
+def test_an_undecided_system_has_no_rule_in_the_json(sample):
+    systems = {s["id"]: s for s in sample[1]["systems"]}
+    assert systems["collections-outreach-agent"]["rule"] is None
+    assert systems["fraud-hold-agent"]["rule"] == "TIER-1"
+
+
+def test_a_record_that_leaves_out_who_and_where_has_nulls(write, tmp_path):
+    from evidence_samples import record
+
+    write({"records": [record("approval", performed_by=None, source=None)]}, "e.yaml")
+    components = run_all(write, tmp_path)[2]["systems"][0]["components"]
+    found = next(i for c in components for i in c["evidence"] if i["kind"] == "approval")
+    assert (found["performed_by"], found["source"]) == (None, None)
+
+
+@pytest.mark.parametrize("target", ["", "/"])
+def test_a_target_that_is_not_a_file_is_refused(target):
+    assert main(["check", str(SAMPLE), *AS_OF, "--html", target]) == 2
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs named pipes")
+def test_a_named_pipe_is_never_replaced(tmp_path):
+    pipe = tmp_path / "pipe"
+    os.mkfifo(pipe)
+    assert main(["check", str(SAMPLE), *AS_OF, "--json", str(pipe)]) == 2
+    assert pipe.is_fifo()
+    assert [p.name for p in tmp_path.iterdir()] == ["pipe"]
+
+
+def test_stopping_between_two_reports_puts_the_first_back(tmp_path, monkeypatch):
+    old = tmp_path / "r.html"
+    old.write_text("previous report")
+    real = Path.replace
+
+    def stop_at_json(self, target):
+        if str(target).endswith(".json"):
+            raise KeyboardInterrupt
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", stop_at_json)
+    with pytest.raises(KeyboardInterrupt):
+        main(["check", str(SAMPLE), *AS_OF, "--html", str(old), "--json", str(tmp_path / "r.json")])
+    assert old.read_text() == "previous report"
+    assert [p.name for p in tmp_path.iterdir()] == ["r.html"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs POSIX permissions")
+def test_reports_are_private_and_replacing_one_keeps_its_access(tmp_path):
+    out = tmp_path / "r.html"
+    command = ["check", str(SAMPLE), *AS_OF, "--html", str(out)]
+    main(command)
+    assert out.stat().st_mode & 0o777 == 0o600
+    out.chmod(0o640)
+    main(command)
+    assert out.stat().st_mode & 0o777 == 0o640

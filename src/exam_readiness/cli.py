@@ -9,13 +9,15 @@ import io
 import os
 import re
 import secrets
+import stat
 import sys
 import traceback
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import TextIO
 
 from . import __version__
-from .assess import Assessment, SystemResult, assess
+from .assess import GAPS, Assessment, SystemResult, assess
 from .errors import InputError, Problem
 from .evidence import load_evidence
 from .fields import parse_date
@@ -23,7 +25,7 @@ from .inventory import load_inventory
 from .report_html import render_html
 from .report_json import render_json
 from .template import blank_evidence, blank_inventory
-from .wording import gap_counts, headline, tier_sentence
+from .wording import finding_lines, gap_counts, headline, tier_sentence
 
 EXIT_OK = 0
 EXIT_GATE = 1
@@ -106,7 +108,17 @@ def _safe(line: str) -> str:
 
 
 def _warn(line: str) -> None:
-    print(_safe(line), file=sys.stderr)
+    """Print one line to stderr. Losing it never changes the exit code either."""
+    try:
+        print(_safe(line), file=sys.stderr, flush=True)
+    except OSError:
+        _silence(sys.stderr)
+
+
+def _silence(stream: TextIO) -> None:
+    """Point a stream that can no longer be written at nothing, so exit is quiet."""
+    with contextlib.suppress(OSError, ValueError):
+        os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
 
 
 def _say(line: str) -> None:
@@ -114,7 +126,7 @@ def _say(line: str) -> None:
     try:
         print(_safe(line), flush=True)
     except OSError as error:
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        _silence(sys.stdout)
         if not isinstance(error, BrokenPipeError):
             _warn(f"output could not be printed: {error.strerror}")
 
@@ -139,10 +151,14 @@ def _write_draft(target: Path, text: str) -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
     draft = target.with_name(f".{target.name}.{secrets.token_hex(4)}.draft")
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
-    with os.fdopen(os.open(draft, flags, 0o666), "wb") as handle:
+    # Readable by this user only, because a real report shows where controls are weak.
+    # A report that is being replaced keeps the access it already had.
+    mode = stat.S_IMODE(target.stat().st_mode) if target.exists() else 0o600
+    with os.fdopen(os.open(draft, flags, 0o600), "wb") as handle:
         try:
             handle.write(text.encode("ascii"))
             handle.flush()
+            draft.chmod(mode)
         except BaseException:
             with contextlib.suppress(OSError):
                 handle.close()
@@ -156,6 +172,8 @@ def _write_all(reports: list[tuple[Path, str]], inputs: Sequence[Path]) -> None:
     """Write every report or none. Never replaces an input or another report."""
     taken = list(inputs)
     for target, _ in reports:
+        if not target.name or (target.exists() and not target.is_file()):
+            raise InputError([Problem(str(target), "cannot be written, because it is not a file")])
         if any(_same_file(target, other) for other in taken):
             raise InputError([Problem(str(target), "is already used, so it is not overwritten")])
         taken.append(target)
@@ -168,7 +186,7 @@ def _write_all(reports: list[tuple[Path, str]], inputs: Sequence[Path]) -> None:
             before = target.read_bytes() if target.exists() else None
             draft.replace(target)
             replaced.append((target, before))
-    except OSError as error:
+    except BaseException as error:  # stopping half way must not leave two reports that differ
         problems = [Problem(str(target), "cannot be written, so no report changed")]
         for done, before in replaced:
             try:
@@ -178,7 +196,9 @@ def _write_all(reports: list[tuple[Path, str]], inputs: Sequence[Path]) -> None:
         for draft in drafts:
             with contextlib.suppress(OSError):
                 draft.unlink()
-        raise InputError(problems) from error
+        if isinstance(error, OSError):
+            raise InputError(problems) from error
+        raise
 
 
 def _print_summary(assessment: Assessment) -> None:
@@ -188,6 +208,8 @@ def _print_summary(assessment: Assessment) -> None:
     for result in assessment.systems:
         if result.needs_attention:
             _say(f"  {result.system.id}: {gap_counts(result)}. {tier_sentence(result)}")
+        if result.system.evidence is None:
+            _say(f"  {result.system.id}: the inventory names no evidence file, so all is missing")
 
 
 def _named(ids: list[str]) -> str:
@@ -203,6 +225,8 @@ def _gate(assessment: Assessment, gates: list[str], only: list[str]) -> int:
             "Gate: 'failed' alone passes when a failed record is deleted or blanked. "
             f"Add {' and '.join(unpaired)}."
         )
+    if "tier-conflict" in gates and "not-declared" not in gates:
+        _warn("Gate: 'tier-conflict' alone passes when the bank's tier is blank. Add not-declared.")
     systems = [s for s in assessment.systems if not only or s.system.id in only]
     found = []
     for gate in dict.fromkeys(gates):
@@ -211,6 +235,17 @@ def _gate(assessment: Assessment, gates: list[str], only: list[str]) -> int:
             found.append(f"{gate} {_named(ids)}")
     if found:
         _warn(f"Gate: found {', '.join(found)}")
+        lines = [
+            line
+            for status in GAPS
+            if status in gates
+            for result in systems
+            for line in finding_lines(result, status)
+        ]
+        for line in lines[:MAX_SHOWN]:
+            _warn(f"  {line}")
+        if len(lines) > MAX_SHOWN:
+            _warn(f"  and {len(lines) - MAX_SHOWN} more")
         return EXIT_GATE
     return EXIT_OK
 

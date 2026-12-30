@@ -8,7 +8,7 @@ An executive will ask for one number. A single score would hide which control fa
 
 ## Decision
 
-The first page lists the systems that need attention, worst first, and names the evidence behind each gap. Systems with a failed control or a tier conflict come first. Within each group they sort by the tier they are held to, then by failed, missing, stale and thin counts, then by ID. The page states the order.
+The first page lists the systems that need attention, worst first, and names the evidence behind each gap. Systems with a failed control, a tier conflict, or a Tier 1 rating and no current shutdown test come first. The last group is there because nothing shows those systems can be stopped, which is a decision for the reader and not only a missing record. Within each group they sort by the tier they are held to, then by failed, missing, stale and thin counts, then by ID. The page states the order.
 
 The same page states what the report cannot say. The HTML is one file with no scripts and nothing to fetch, so it can be printed or attached.
 

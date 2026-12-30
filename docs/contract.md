@@ -27,7 +27,7 @@ Given an inventory of a bank's AI systems, report each system's risk tier, the r
 - A fresh clone produces the sample report in under 60 seconds.
 - The same input and date give byte-identical output.
 - Every rule has a test that makes it fire and a near miss that does not.
-- CI is green and the portfolio auditor grades the repository A.
+- CI is green and the [code-compliance-auditor](https://github.com/brianpelow/code-compliance-auditor) grades the repository A.
 
 ## Never
 

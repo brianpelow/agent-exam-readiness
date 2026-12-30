@@ -1,18 +1,21 @@
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import re
+from itertools import product
 from pathlib import Path
 
 import pytest
-from evidence_samples import FIELDS
+from conftest import assess_file, inventory, system
+from evidence_samples import FIELDS, record
 
 from exam_readiness.assess import CROSS_CHECKS, STATUSES
 from exam_readiness.components import COMPONENTS
-from exam_readiness.inventory import Freshness
+from exam_readiness.inventory import FACTORS, Freshness
 from exam_readiness.report_json import REPORT_FORMAT
-from exam_readiness.tiers import RULE_SET, RULES
+from exam_readiness.tiers import RULE_SET, RULES, SCORED, classify, compare
 
 DOCS = Path(__file__).parent.parent / "docs"
 REPORT = DOCS.parent / "examples" / "synthetic-bank" / "reports" / "report.json"
@@ -42,13 +45,44 @@ def test_every_value_the_report_can_hold_is_on_the_page():
     assert {value for value in values if f"`{value}`" not in page} == set()
 
 
-def test_a_rule_change_needs_a_new_rule_set():
+def tier_results() -> list[tuple]:
+    """What the tier rules say for every combination, and for every tier a bank could set."""
+    results = []
+    for values in product(*(FACTORS[name] for name in SCORED)):
+        found = classify(dict(zip(SCORED, values, strict=True)))
+        compared = [compare(bank, found) for bank in (None, 1, 2, 3, 4)]
+        results.append((values, found.tier, found.strictest, found.loosest, *compared))
+    return results
+
+
+def evidence_results(write) -> list[tuple]:
+    """The status of each kind of record when complete, and with each field damaged."""
+    changes = {"complete": {}, "undated": {"date": None}, "old": {"date": "2026-01-02"}}
+    changes |= {"owner": {"performed_by": "Head of Credit"}, "no source": {"source": None}}
+    results = []
+    for kind, fields in FIELDS.items():
+        damaged = {f"no {name}": {name: None} for name in fields}
+        damaged |= {f"{n} false": {n: False} for n, v in fields.items() if v is True}
+        damaged |= {f"{n} fail": {n: "fail"} for n, v in fields.items() if v == "pass"}
+        damaged |= {f"{n} one": {n: 1} for n, v in fields.items() if type(v) is int}
+        for name, change in (changes | damaged).items():
+            write({"records": [record(kind, **change)]}, "e.yaml")
+            factors = {"provenance": "vendor_service"}
+            path = write(inventory(system(evidence="e.yaml", factors=factors)))
+            (result,) = assess_file(path, dt.date(2026, 12, 30)).systems
+            items = [i.status for c in result.components for i in c.items if i.kind == kind]
+            results.append((kind, name, *items))
+    return results
+
+
+def test_a_change_in_results_needs_a_new_rule_set(write):
     checks = [(c.id, c.kinds, c.status, c.summary) for c in CROSS_CHECKS]
-    rules = repr((RULES, COMPONENTS, checks, Freshness())).encode()
-    found = (RULE_SET, hashlib.sha256(rules).hexdigest()[:16])
-    assert found == (1, "1aef6f27462f9970"), (
-        "The rules changed. Raise RULE_SET, add 'Results that change' to the changelog, "
-        "then update this pair (ADR 0006)."
+    declared = (FACTORS, RULES, COMPONENTS, checks, Freshness())
+    everything = repr((declared, tier_results(), evidence_results(write))).encode()
+    found = (RULE_SET, hashlib.sha256(everything).hexdigest()[:16])
+    assert found == (2, "42d919018889448d"), (
+        "The rules or their results changed. Raise RULE_SET, add 'Results that change' to the "
+        "changelog, then update this pair (ADR 0006)."
     )
 
 

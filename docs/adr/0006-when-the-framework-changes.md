@@ -16,7 +16,7 @@ The tool supports one framework, and one edition of it at a time. Both reports n
 | The OCC adds, removes or renames a component | Change the component table. Raise `rule_set`, and record the new edition |
 | This project corrects its own reading | Raise `rule_set` |
 | A JSON field is removed, renamed or changes meaning | Raise `report_format` |
-| An inventory or evidence field changes meaning | Raise the inventory `format`, and refuse the old one with a message that names the version |
+| An inventory or evidence field changes meaning | Raise `format` in both kinds of file, require it in evidence files, and refuse the old one with a message that names the version |
 
 A test holds a fingerprint of the rules and fails when they change without a new number. Every rise in `rule_set` has a "Results that change" entry in the changelog, written from the difference in the sample report.
 

@@ -90,3 +90,20 @@ def test_losing_the_output_never_looks_like_a_tripped_gate(command, ending):
     done = subprocess.run(["bash", "-c", line], capture_output=True, text=True)
     assert done.returncode == 0
     assert "Traceback" not in done.stderr
+
+
+@posix_shell
+@pytest.mark.parametrize("ending", ["2>&-", "2> /dev/full"])
+@pytest.mark.parametrize(
+    ("command", "code"),
+    [
+        (f"check {SYNTHETIC} --as-of 2026-12-30 --fail-on failed --system writing-assistant", 0),
+        (f"check {SYNTHETIC} --as-of 2026-12-30 --fail-on failed", 1),
+        ("validate no-such-file.yaml", 2),
+    ],
+)
+def test_losing_error_output_never_changes_the_exit_code(command, code, ending):
+    if "full" in ending and not Path("/dev/full").exists():
+        pytest.skip("needs /dev/full")
+    line = f"{sys.executable} -m exam_readiness.cli {command} {ending}"
+    assert subprocess.run(["bash", "-c", line], capture_output=True).returncode == code
