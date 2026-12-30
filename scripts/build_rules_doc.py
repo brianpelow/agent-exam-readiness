@@ -49,7 +49,7 @@ Every record also needs a `date`, a `performed_by` and a `source`. The source is
 
 A system is held to the stricter of the bank's tier and the strictest tier the rules allow. An undecided system is settled when the bank's tier is inside the range and a ready risk assessment gives the same tier. It is then held to the bank's tier.
 
-When two records of a kind exist, the latest counts. On the same day, the worse one does. A failure stays until a later complete record replaces it, and a failure with no date always counts. Records dated after the report date are mentioned and not counted.
+When two records of a kind exist, the latest counts. On the same day, the worse one does. A failure stays until a later complete record replaces it, and a record with no date always counts. Records dated after the report date are mentioned and not counted.
 
 | Component | Pillars | Record | Fields | Tier 4 |
 |---|---|---|---|---|

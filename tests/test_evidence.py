@@ -211,3 +211,11 @@ def test_checking_stops_at_the_limits(write, monkeypatch, name, limit):
         load_evidence(load_inventory(write(inventory(*systems))))
     assert "checking stopped here" in str(caught.value.problems[0])
     assert len(caught.value.problems) < 36
+
+
+def test_one_bad_file_stops_at_the_problem_limit(write, monkeypatch):
+    monkeypatch.setattr("exam_readiness.evidence.MAX_PROBLEMS", 2)
+    write({"records": [{} for _ in range(10)]}, "e.yaml")
+    with pytest.raises(InputError) as caught:
+        load_evidence(load_inventory(write(inventory(system(evidence="e.yaml")))))
+    assert len(caught.value.problems) == 2

@@ -25,6 +25,7 @@ A release that raises `rule_set` lists the results that change.
 ### Results that change
 These changes came before the first full release, so `rule_set` stays at 1.
 - A validation, security, adversarial, reconstruction or audit record performed by the system's owner is now `thin`
+- A record with no date now counts beside dated ones, so it shows as `thin` instead of being ignored
 - A tier the bank settled is judged by that tier's time limit, so a risk assessment 6 to 12 months old can now settle Tier 2, 3 or 4
 
 ## [1.0.0rc1] - 2026-12-30

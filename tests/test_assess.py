@@ -187,9 +187,16 @@ def test_two_records_on_one_day_count_as_the_worse(run):
     assert item(run(records), "shutdown_test").status == "failed"
 
 
-def test_an_undated_record_does_not_hide_a_dated_one(run):
+def test_an_undated_record_is_a_gap_even_beside_a_dated_one(run):
     records = [record("approval", date=None), record("approval")]
-    assert item(run(records), "approval").status == "ready"
+    assert item(run(records), "approval").status == "thin"
+
+
+def test_blanking_a_later_failure_does_not_bring_back_an_older_pass(run):
+    older = record("shutdown_test", date="2026-08-01")
+    for blank in ({"result": None}, {"result": None, "date": None}):
+        records = [older, record("shutdown_test", **blank)]
+        assert item(run(records), "shutdown_test").status == "thin"
 
 
 def test_a_record_dated_after_the_report_is_ignored_and_mentioned(run):

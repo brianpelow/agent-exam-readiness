@@ -81,7 +81,7 @@ a { color: #1f4e8c; } li { margin-bottom: 8px; max-width: 72ch; }
 .gaps { margin: 0; } .gaps div { margin-bottom: 4px; }
 @media (max-width: 640px) { main { padding: 24px 16px 48px; } h1 { font-size: 30px; } }
 @media print {
-  @page { margin: 11mm; }
+  @page { margin: 9mm 11mm; }
   body { font-size: 10pt; line-height: 1.35; } main { max-width: none; padding: 0; }
   h1 { font-size: 19pt; margin: 0 0 5pt; }
   .synthetic { padding: 2pt 6pt; margin: 0 0 6pt; }

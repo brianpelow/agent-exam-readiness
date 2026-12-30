@@ -107,7 +107,10 @@ def tier_question(result: SystemResult) -> tuple[str, str] | None:
     bank, allowed = result.system.declared_tier, _allowed(result)
     if result.comparison == "bank_less_strict":
         if result.tier.tier:
-            return "Tier conflict", f"the bank says {bank}, these rules say {result.tier.tier}"
+            return "Tier conflict", (
+                f"the bank says {bank}, these rules say {result.tier.tier}. "
+                "You decide, with the system's owner"
+            )
         return (
             "Tier conflict",
             f"the bank says {bank}, these rules allow only {allowed}. "
