@@ -6,13 +6,14 @@ import argparse
 import contextlib
 import datetime as dt
 import io
+import os
 import sys
 from pathlib import Path
 
 from . import __version__
 from .assess import Assessment, assess
 from .errors import InputError, Problem
-from .evidence import input_files
+from .evidence import input_files, load_evidence
 from .fields import parse_date
 from .inventory import load_inventory
 from .report_html import render_html
@@ -44,7 +45,7 @@ def _report_date(text: str) -> dt.date:
 
 
 def _gates(text: str) -> list[str]:
-    names = text.split(",")
+    names = [name.strip() for name in text.split(",")]
     for name in names:
         if name not in GATES:
             raise argparse.ArgumentTypeError(f"'{name}' is not one of {', '.join(GATES)}")
@@ -58,7 +59,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
-    validate = commands.add_parser("validate", help="check the inventory's format only")
+    validate = commands.add_parser(
+        "validate", help="check the format of the inventory and its evidence files"
+    )
     validate.add_argument("inventory", type=Path)
     validate.set_defaults(run=_validate)
     check = commands.add_parser("check", help="assess every system and write reports")
@@ -80,6 +83,7 @@ def _parser() -> argparse.ArgumentParser:
 
 def _validate(args: argparse.Namespace) -> int:
     inventory = load_inventory(args.inventory)
+    load_evidence(inventory)
     print(f"Valid: {inventory.institution}, {len(inventory.systems)} systems")
     return EXIT_OK
 
@@ -92,16 +96,22 @@ def _same_file(one: Path, other: Path) -> bool:
         return False
 
 
+def _draft(target: Path) -> Path:
+    """Where a report is written before it replaces the old one."""
+    return target.with_name(f".{target.name}.draft")
+
+
 def _write_all(reports: list[tuple[Path, str]], inputs: list[Path]) -> None:
     """Write every report or none. Never replaces an input or another report."""
     taken = list(inputs)
     for target, _ in reports:
         if target.is_dir():
             raise InputError([Problem(str(target), "cannot be written")])
-        if any(_same_file(target, other) for other in taken):
+        used = any(_same_file(name, other) for name in (target, _draft(target)) for other in taken)
+        if used:
             raise InputError([Problem(str(target), "is already used, so it is not overwritten")])
         taken.append(target)
-    drafts = [target.with_name(f".{target.name}.draft") for target, _ in reports]
+    drafts = [_draft(target) for target, _ in reports]
     try:
         for draft, (target, text) in zip(drafts, reports, strict=True):
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -130,7 +140,11 @@ def _check(args: argparse.Namespace) -> int:
     reports = [(target, render(assessment)) for target, render in outputs if target]
     if reports:
         _write_all(reports, input_files(inventory))
-    _print_summary(assessment)
+    try:
+        _print_summary(assessment)
+        sys.stdout.flush()
+    except BrokenPipeError:  # the reader, such as `head`, closed early; the gate still runs
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
     counts = summary(assessment)
     tripped = [name for name in dict.fromkeys(args.fail_on) if counts[GATES[name]]]
     if tripped:

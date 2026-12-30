@@ -167,11 +167,22 @@ def _rows(component: ComponentResult, owner: str) -> str:
     return "".join(rows)
 
 
+def _caution(result: SystemResult) -> str:
+    """Names a high-risk factor the OCC's tier profile is silent on."""
+    names = result.tier.not_weighed
+    if not names:
+        return ""
+    values = joined([f"{_words(n)} ({_words(result.system.factors[n])})" for n in names])
+    return f" Not weighed, because the OCC profile for this tier does not mention it: {values}."
+
+
 def _why(result: SystemResult) -> str:
     tier = result.tier
     if tier.tier:
         factors = joined([_words(name) for name in tier.decided_by])
-        return f"Rule {tier.rule_id}: {escape(tier.summary)}. Decided by {factors}."
+        return (
+            f"Rule {tier.rule_id}: {escape(tier.summary)}. Decided by {factors}.{_caution(result)}"
+        )
     blocked = "; ".join(
         f"{rule} did not fit on {joined([_words(name) for name in names])}"
         for rule, names in tier.blocked_by.items()

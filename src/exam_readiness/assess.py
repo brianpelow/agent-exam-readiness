@@ -195,7 +195,12 @@ CROSS_CHECKS = (
 def _findings(
     record: Record, needed: Evidence, system: System, months: int, as_of: dt.date
 ) -> list[_Finding]:
-    found = [_check(field, record.values[field.name]) for field in needed.fields]
+    in_house = system.factors["provenance"] == "in_house"
+    found = [
+        _check(field, record.values[field.name])
+        for field in needed.fields
+        if not (in_house and getattr(field, "vendor_only", False))
+    ]
     for check in CROSS_CHECKS:
         if check.kind == record.kind and (reason := check.finds(record.values, system)):
             found.append(_Finding(check.status, reason))
@@ -216,6 +221,30 @@ def _findings(
     return sorted((f for f in found if f), key=lambda f: STATUSES.index(f.status))
 
 
+def _that_count(checked: list[tuple[Record, list[_Finding]]]) -> list:
+    """The latest records, and every failure that no later complete record replaces.
+
+    A thin record cannot clear a failure, and a failure with no date cannot be shown
+    to be older than a pass.
+    """
+
+    def failed(found: list[_Finding]) -> bool:
+        return any(f.status == "failed" for f in found)
+
+    dated = sorted((c for c in checked if c[0].date), key=lambda c: c[0].date, reverse=True)
+    undated = [c for c in checked if c[0].date is None]
+    counted = [c for c in undated if not dated or failed(c[1])]
+    cleared_on = max((r.date for r, found in dated if not _is_thin(found)), default=dt.date.min)
+    for record, found in dated:
+        if record.date == dated[0][0].date or (failed(found) and record.date >= cleared_on):
+            counted.append((record, found))
+    return counted
+
+
+def _is_thin(found: list[_Finding]) -> bool:
+    return any(f.status == "thin" for f in found)
+
+
 def _item(
     needed: Evidence,
     records: tuple[Record, ...],
@@ -228,15 +257,13 @@ def _item(
     usable = [r for r in matching if r.date is None or r.date <= as_of]
     late = len(matching) - len(usable)
     notes = (f"{late} dated after the report date, not counted",) if late else ()
-    latest = max((r.date for r in usable if r.date), default=None)
     results = []
-    for record in usable:
-        found = _findings(record, needed, system, months, as_of)
+    for record, found in _that_count(
+        [(r, _findings(r, needed, system, months, as_of)) for r in usable]
+    ):
         status = found[0].status if found else "ready"
-        # An undated failure cannot be shown to be older than a pass, so it counts.
-        if record.date == latest or (record.date is None and status == "failed"):
-            reasons = tuple(f.reason for f in found)
-            results.append(Item(needed.kind, needed.title, status, reasons, notes, record))
+        reasons = tuple(f.reason for f in found)
+        results.append(Item(needed.kind, needed.title, status, reasons, notes, record))
     worst = min(results, key=lambda item: STATUSES.index(item.status), default=None)
     # Evidence nobody asked for can only show a failure. It never opens a lesser gap.
     if worst is None or (absent != "missing" and worst.status != "failed"):

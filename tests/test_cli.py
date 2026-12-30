@@ -48,3 +48,18 @@ def test_an_accented_name_prints_on_a_terminal_that_cannot_show_it(write):
         env=os.environ | {"PYTHONIOENCODING": "ascii"},
     )
     assert (done.returncode, done.stdout) == (0, "Valid: Banco del R\\xedo, 1 systems\n")
+
+
+def test_validate_reads_the_evidence_files_too(write, capsys):
+    write({"records": [{"kind": "vibes"}]}, "e.yaml")
+    assert main(["validate", str(write(inventory(system(evidence="e.yaml"))))]) == 2
+    assert "e.yaml records[0].kind" in capsys.readouterr().err
+
+
+def test_a_reader_that_closes_early_causes_no_traceback():
+    tool = f"{sys.executable} -m exam_readiness.cli check {SYNTHETIC} --fail-on failed"
+    command = f"set -o pipefail; {tool} | true"
+    done = subprocess.run(["bash", "-c", command], capture_output=True, text=True)
+    assert done.returncode == 1, "a closed pipe must not hide a tripped gate"
+    assert "Traceback" not in done.stderr
+    assert "BrokenPipe" not in done.stderr

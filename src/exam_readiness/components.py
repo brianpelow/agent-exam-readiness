@@ -33,6 +33,7 @@ class Confirmed:
 
     name: str
     failure: str
+    vendor_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -166,7 +167,9 @@ COMPONENTS: tuple[Component, ...] = (
                 (
                     Count("retention_days"),
                     Confirmed(
-                        "vendor_training_blocked", "bank data can be used to train a vendor's model"
+                        "vendor_training_blocked",
+                        "bank data can be used to train a vendor's model",
+                        vendor_only=True,
                     ),
                 ),
             ),

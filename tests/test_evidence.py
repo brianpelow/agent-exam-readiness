@@ -162,3 +162,14 @@ def test_a_loop_of_links_is_refused(load, tmp_path):
         assert load(data)["memo-helper"][0].source_found is False
     except InputError as error:
         assert len(error.problems) == 1
+
+
+def test_a_broken_evidence_file_is_named_by_its_path(load):
+    (message,) = problems(load, "records: [1")
+    assert message.startswith("evidence/one.yaml: line 1")
+
+
+def test_an_evidence_file_that_is_only_a_list_says_what_is_needed(load):
+    assert problems(load, [record("approval")]) == [
+        "evidence/one.yaml: must hold a list called records"
+    ]

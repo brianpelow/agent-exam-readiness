@@ -111,9 +111,12 @@ def _load(
         problems.append(Problem(f"{where}.evidence", message))
         return ()
     try:
-        data = read_yaml(path)
+        data = read_yaml(path, system.evidence)
     except InputError as error:
         problems.extend(error.problems)
+        return ()
+    if not isinstance(data, dict):
+        problems.append(Problem(system.evidence, "must hold a list called records"))
         return ()
     top = Fields(data, "", found := [])
     records = [

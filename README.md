@@ -1,6 +1,6 @@
 # agent-exam-readiness
 
-**Find out which of a bank's AI systems could not answer an examiner today, and what is missing for each one.**
+**Find out which of a bank's AI systems have failed, missing or outdated evidence, before an examiner asks.**
 
 [![CI](https://github.com/brianpelow/agent-exam-readiness/actions/workflows/ci.yml/badge.svg)](https://github.com/brianpelow/agent-exam-readiness/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -25,7 +25,7 @@ uv run exam-readiness check examples/synthetic-bank/inventory.yaml \
 Open `out/report.html`. The bank is made up, and its gaps are deliberate:
 
 - The **fraud hold agent** failed its shutdown test, and only 22 of 25 sampled decisions could be rebuilt from its records.
-- The **payment release agent** acts alone and moves money that cannot be recovered, which makes it Tier 1. The bank rated it Tier 2. A new version shipped in November, so nine tests from September no longer count.
+- The **payment release agent** acts alone and moves money that cannot be recovered, which makes it Tier 1. The bank rated it Tier 2. A new version shipped in November, so nine September records no longer count.
 - The **collections agent** fits none of the tier rules. The report says it can only be Tier 1 or 2, and that a person has to decide. The bank had it at Tier 3.
 
 The [finished reports](examples/synthetic-bank/reports) are in the repository.
@@ -34,9 +34,9 @@ The [finished reports](examples/synthetic-bank/reports) are in the repository.
 
 1. List each system with seven risk factors. [Inventory format](docs/inventory-format.md) defines every value.
 2. Record the evidence you have: a few fields, a date, who did the work and a link to the source. [Rules](docs/rules.md) lists the record for each component.
-3. Run `exam-readiness check your-inventory.yaml --html report.html`.
+3. Run `uv run exam-readiness check your-inventory.yaml --html report.html`.
 
-An inventory describes where controls are weak. Keep real ones out of public repositories.
+An inventory describes where controls are weak. Keep real ones out of public repositories. `uv run exam-readiness validate` checks the format without assessing anything.
 
 To stop a pipeline on specific findings, name them. The gate is off unless you ask for it.
 
@@ -56,7 +56,7 @@ Exit code 1 means a named finding was present. Exit code 2 means the input was r
 
 **Evidence has to say something.** A shutdown test needs a date, a result and a time to stop. Evidence lasts six months at Tier 1 and twelve months elsewhere, and none of it survives a material change to the system. A bank can set its own windows, and the report says when it has.
 
-**The same input gives the same bytes.** There is no language model, no network call and no overall score.
+**The same input and date give the same bytes.** The report date is today unless you pass `--as-of`. There is no language model, no network call and no overall score.
 
 ## Limits
 
