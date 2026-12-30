@@ -2,7 +2,7 @@
 
 Only the owner publishes a release. An agent may prepare one and stops before step 4.
 
-1. Set the version in `pyproject.toml` and `src/exam_readiness/__init__.py`. Date the changelog entry, and fill in "Results that change" when `rule_set` rose.
+1. Set the version in `pyproject.toml` and `src/exam_readiness/__init__.py`, then run `uv lock`. Date the changelog entry, and fill in "Results that change" when `rule_set` rose.
 2. Rebuild the generated files (see [CONTRIBUTING.md](../CONTRIBUTING.md)) and merge once CI is green.
 3. Run the Mutation workflow by hand and read the result.
 4. Publish a GitHub release with a tag such as `v1.0.0`.
