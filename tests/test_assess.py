@@ -1,0 +1,321 @@
+from __future__ import annotations
+
+import datetime as dt
+
+import pytest
+from conftest import inventory, system
+from evidence_samples import FIELDS, every_record, record
+
+from exam_readiness.assess import assess
+from exam_readiness.components import COMPONENTS
+from exam_readiness.errors import InputError
+from exam_readiness.inventory import load_inventory
+
+AS_OF = dt.date(2026, 12, 30)
+TIER_1 = {
+    "decision_consequence": "direct_action",
+    "reversibility": "irreversible",
+    "impact": "high",
+    "autonomy": "autonomous",
+    "data_sensitivity": "customer_or_financial",
+    "provenance": "vendor_service",
+}
+TIER_4 = {
+    "decision_consequence": "information_only",
+    "autonomy": "human_controlled",
+    "data_sensitivity": "none",
+}
+
+
+@pytest.fixture
+def run(write):
+    """Assess one Tier 1 vendor system (unless changed) with the given records."""
+
+    def _run(records: list | None, as_of: dt.date = AS_OF, freshness=None, **overrides):
+        settings = {"factors": TIER_1, "declared_tier": 1} | overrides
+        if records is not None:
+            write({"records": records}, "evidence/one.yaml")
+            settings["evidence"] = "evidence/one.yaml"
+        extra = {"freshness": freshness} if freshness else {}
+        path = write(inventory(system(**settings), **extra))
+        return assess(load_inventory(path), as_of).systems[0]
+
+    return _run
+
+
+def component(result, component_id: str):
+    return next(c for c in result.components if c.id == component_id)
+
+
+def item(result, kind: str):
+    return next(i for c in result.components for i in c.items if i.kind == kind)
+
+
+def test_all_sixteen_components_appear_in_order_with_no_evidence(run):
+    result = run(None)
+    assert [c.id for c in result.components] == [f"2.{n}" for n in range(1, 17)]
+    assert {c.status for c in result.components} == {"missing"}
+
+
+def test_complete_current_evidence_is_ready(run):
+    result = run(every_record())
+    assert {c.id: c.status for c in result.components if c.status != "ready"} == {}
+    assert result.needs_attention is False
+
+
+# One change to a complete record: the check fires. The test above is the near miss.
+@pytest.mark.parametrize(
+    ("kind", "change", "status"),
+    [
+        ("purpose_statement", {"permitted_uses": None}, "thin"),
+        ("purpose_statement", {"permitted_uses": []}, "thin"),
+        ("purpose_statement", {"prohibited_actions": None}, "thin"),
+        ("purpose_statement", {"escalation_trigger": None}, "thin"),
+        ("risk_assessment", {"assessed_tier": None}, "thin"),
+        ("risk_assessment", {"assessed_tier": 2}, "thin"),
+        ("risk_assessment", {"rationale": None}, "thin"),
+        ("oversight_review", {"reviewer_role": None}, "thin"),
+        ("oversight_review", {"can_stop_system": None}, "thin"),
+        ("oversight_review", {"can_stop_system": False}, "failed"),
+        ("oversight_review", {"overrides_logged": False}, "failed"),
+        ("approval", {"approved_by": None}, "thin"),
+        ("approval", {"approved_by": "Head of Credit"}, "thin"),
+        ("approval", {"approved": False}, "failed"),
+        ("validation", {"result": None}, "thin"),
+        ("validation", {"result": "fail"}, "failed"),
+        ("validation", {"repeated_runs": 1}, "thin"),
+        ("data_review", {"data_sources": None}, "thin"),
+        ("data_review", {"access_reviewed": False}, "failed"),
+        ("privacy_review", {"retention_days": None}, "thin"),
+        ("privacy_review", {"vendor_training_blocked": False}, "failed"),
+        ("compliance_review", {"obligations": None}, "thin"),
+        ("compliance_review", {"outputs_tested": False}, "failed"),
+        ("vendor_review", {"provider": None}, "thin"),
+        ("vendor_review", {"incident_notice_hours": None}, "thin"),
+        ("vendor_review", {"change_notice_days": None}, "thin"),
+        ("shutdown_test", {"result": "fail"}, "failed"),
+        ("shutdown_test", {"seconds_to_stop": None}, "thin"),
+        ("fallback_test", {"result": "fail"}, "failed"),
+        ("fallback_test", {"fallback": None}, "thin"),
+        ("security_test", {"result": "fail"}, "failed"),
+        ("security_test", {"threats_tested": ["prompt_injection"]}, "thin"),
+        ("security_test", {"threats_tested": ["excessive_permissions"]}, "thin"),
+        ("monitoring_review", {"measures": None}, "thin"),
+        ("monitoring_review", {"alert_threshold": None}, "thin"),
+        ("monitoring_review", {"breaches_escalated": False}, "failed"),
+        ("adversarial_test", {"result": "fail"}, "failed"),
+        ("adversarial_test", {"cases_run": 0}, "thin"),
+        ("decision_rebuild", {"decisions_sampled": 0, "decisions_rebuilt": 0}, "thin"),
+        ("decision_rebuild", {"decisions_rebuilt": None}, "thin"),
+        ("decision_rebuild", {"decisions_rebuilt": 24}, "failed"),
+        ("internal_audit", {"independent_of_builders": False}, "failed"),
+        ("internal_audit", {"overdue_findings": 1}, "failed"),
+        ("internal_audit", {"overdue_findings": None}, "thin"),
+        ("management_report", {"reported_to": None}, "thin"),
+        ("management_report", {"matches_inventory": False}, "failed"),
+    ],
+)
+def test_one_damaged_field_opens_exactly_one_gap(run, kind, change, status):
+    records = [record(k, **(change if k == kind else {})) for k in FIELDS]
+    result = run(records)
+    found = {i.kind: i.status for c in result.components for i in c.items if i.status != "ready"}
+    assert found == {kind: status}
+    assert len(item(result, kind).reasons) == 1
+
+
+@pytest.mark.parametrize("kind", list(FIELDS))
+def test_each_kind_of_record_is_missed_when_absent(run, kind):
+    result = run([record(k) for k in FIELDS if k != kind])
+    gaps = [i.kind for c in result.components for i in c.items if i.status == "missing"]
+    assert gaps == [kind]
+
+
+@pytest.mark.parametrize("name", ["date", "performed_by", "source"])
+def test_a_record_must_say_when_who_and_where(run, name):
+    records = [record(k, **({name: None} if k == "approval" else {})) for k in FIELDS]
+    assert item(run(records), "approval").status == "thin"
+
+
+# Freshness. Tier 1 evidence lasts six calendar months.
+@pytest.mark.parametrize(("date", "status"), [("2026-06-30", "ready"), ("2026-06-29", "stale")])
+def test_tier_1_evidence_lasts_six_months_to_the_day(run, date, status):
+    assert item(run([record("approval", date=date)]), "approval").status == status
+
+
+@pytest.mark.parametrize(("date", "status"), [("2025-12-30", "ready"), ("2025-12-29", "stale")])
+def test_other_tiers_get_twelve_months(run, date, status):
+    result = run(
+        [record("approval", date=date)],
+        factors={},
+        declared_tier=3,
+        last_material_change="2025-01-01",
+    )
+    assert result.checked_as == 3
+    assert item(result, "approval").status == status
+
+
+def test_a_short_month_ends_the_window_on_its_last_day(run):
+    records = [record("approval", date="2026-08-31")]
+    change = {"last_material_change": "2026-01-01"}
+    assert item(run(records, dt.date(2027, 2, 28), **change), "approval").status == "ready"
+    assert item(run(records, dt.date(2027, 3, 1), **change), "approval").status == "stale"
+
+
+def test_a_bank_can_shorten_the_window(run):
+    result = run([record("approval")], freshness={"tier_1_months": 2})
+    assert item(result, "approval").status == "stale"
+
+
+@pytest.mark.parametrize(("changed", "status"), [("2026-10-01", "ready"), ("2026-10-02", "stale")])
+def test_a_material_change_makes_earlier_evidence_stale(run, changed, status):
+    result = run([record("approval")], last_material_change=changed)
+    assert item(result, "approval").status == status
+
+
+# Several records of one kind.
+def test_the_latest_record_counts_even_when_an_older_one_passed(run):
+    records = [
+        record("shutdown_test", date="2026-11-01", result="fail"),
+        record("shutdown_test", date="2026-10-01"),
+    ]
+    assert item(run(records), "shutdown_test").status == "failed"
+
+
+def test_two_records_on_one_day_count_as_the_worse(run):
+    records = [record("shutdown_test"), record("shutdown_test", result="fail")]
+    assert item(run(records), "shutdown_test").status == "failed"
+
+
+def test_an_undated_record_does_not_hide_a_dated_one(run):
+    records = [record("approval", date=None), record("approval")]
+    assert item(run(records), "approval").status == "ready"
+
+
+def test_a_record_dated_after_the_report_is_ignored_and_mentioned(run):
+    found = item(run([record("approval", date="2026-12-31")]), "approval")
+    assert found.status == "missing"
+    assert "after the report date" in found.reasons[0]
+
+
+def test_failed_outranks_stale_and_every_reason_is_kept(run):
+    found = item(run([record("shutdown_test", date="2025-01-01", result="fail")]), "shutdown_test")
+    assert found.status == "failed"
+    assert len(found.reasons) == 3  # failed, older than the window, before the last change
+
+
+def test_a_component_takes_the_status_of_its_worst_item(run):
+    result = run([record("shutdown_test"), record("fallback_test", result="fail")])
+    assert component(result, "2.10").status == "failed"
+
+
+# Which components apply.
+def test_vendor_review_does_not_apply_to_a_system_built_in_house(run):
+    result = run(None, factors=TIER_1 | {"provenance": "in_house"})
+    assert component(result, "2.9").status == "not_applicable"
+
+
+def test_tier_4_expects_a_shorter_list(run):
+    result = run(None, factors=TIER_4, declared_tier=4)
+    expected = [c.id for c in result.components if c.status == "missing"]
+    assert expected == ["2.1", "2.2", "2.4", "2.6", "2.7", "2.11", "2.16"]
+    assert component(result, "2.10").status == "not_expected"
+
+
+def test_evidence_nobody_asked_for_still_counts_when_it_shows_a_failure(run):
+    result = run([record("shutdown_test", result="fail")], factors=TIER_4, declared_tier=4)
+    assert component(result, "2.10").status == "failed"
+
+
+# Tier conflict and strictness.
+@pytest.mark.parametrize(
+    ("declared", "factors", "checked_as"),
+    [
+        (4, TIER_1, 1),  # rules stricter than the bank
+        (1, TIER_4, 1),  # bank stricter than the rules
+        (2, TIER_1 | {"impact": "moderate"}, 1),  # undecided, could be Tier 1
+        (3, {"data_sensitivity": "customer_or_financial"}, 2),  # undecided, 2 or 3
+        (None, TIER_4, 4),
+    ],
+)
+def test_evidence_is_held_to_the_stricter_reading(run, declared, factors, checked_as):
+    result = run(None, declared_tier=declared, factors=factors)
+    assert result.checked_as == checked_as
+    assert result.system.declared_tier == declared
+
+
+@pytest.mark.parametrize(
+    ("declared", "factors", "attention"),
+    [
+        (1, TIER_1, False),
+        (2, TIER_1, True),
+        (None, TIER_1, True),
+        (1, TIER_1 | {"impact": "moderate"}, True),
+    ],
+)
+def test_a_tier_question_alone_needs_attention(run, declared, factors, attention):
+    records = [r for r in every_record() if r["kind"] != "risk_assessment"]
+    records.append(record("risk_assessment", assessed_tier=declared or 1))
+    assert run(records, declared_tier=declared, factors=factors).needs_attention is attention
+
+
+def test_a_stricter_bank_tier_alone_needs_no_attention(run):
+    result = run(every_record(), factors=TIER_4 | {"provenance": "vendor_service"})
+    assert (result.comparison, result.needs_attention) == ("bank_stricter", False)
+
+
+def test_identity_delegation_and_signing_are_reported_as_not_assessed(run):
+    assert component(run(every_record()), "2.11").not_assessed == (
+        "agent identity",
+        "delegation",
+        "signing",
+    )
+
+
+def test_systems_come_worst_first(write):
+    risky = system(id="b-risky", factors=TIER_1, declared_tier=1)
+    write({"records": [record("shutdown_test", result="fail")]}, "bad.yaml")
+    failed = system(id="c-failed", factors=TIER_1, declared_tier=1, evidence="bad.yaml")
+    low = system(id="a-low", factors=TIER_4, declared_tier=4)
+    path = write(inventory(low, risky, failed))
+    order = [s.system.id for s in assess(load_inventory(path), AS_OF).systems]
+    assert order == ["c-failed", "b-risky", "a-low"]
+
+
+def test_a_change_after_the_report_date_is_an_input_error(run):
+    with pytest.raises(InputError) as caught:
+        run(None, last_material_change="2026-12-31")
+    assert [str(p) for p in caught.value.problems] == [
+        "systems[0].last_material_change: is after the report date 2026-12-30"
+    ]
+
+
+def test_the_component_table_matches_the_framework():
+    assert len(COMPONENTS) == 16
+    pillars = {name for c in COMPONENTS for name in c.pillars}
+    assert pillars == {"Purpose", "Risk", "Control", "Oversight", "Resilience", "Assurance"}
+    assert [c.id for c in COMPONENTS if len(c.pillars) == 2] == ["2.3", "2.11"]
+
+
+@pytest.mark.parametrize(
+    ("source", "reason"),
+    [(None, "has no source"), ("documents/none.txt", "its source file is missing or empty")],
+)
+def test_a_record_without_a_usable_source_is_thin(run, source, reason):
+    found = item(run([record("approval", source=source)]), "approval")
+    assert (found.status, found.reasons) == ("thin", (reason,))
+
+
+def test_a_security_test_names_only_the_threat_it_left_out(run):
+    records = [record("security_test", threats_tested=["prompt_injection"])]
+    (reason,) = item(run(records), "security_test").reasons
+    assert "excessive permissions" in reason
+    assert "prompt injection" not in reason
+
+
+def test_missing_evidence_with_nothing_ignored_gives_no_reason(run):
+    assert item(run(None), "approval").reasons == ()
+
+
+def test_a_list_of_blanks_is_thin(run):
+    found = item(run([record("data_review", data_sources=[" "])]), "data_review")
+    assert found.status == "thin"
