@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -7,9 +8,11 @@ from pathlib import Path
 import pytest
 from evidence_samples import FIELDS
 
-from exam_readiness.assess import CROSS_CHECKS
+from exam_readiness.assess import CROSS_CHECKS, STATUSES
 from exam_readiness.components import COMPONENTS
+from exam_readiness.inventory import Freshness
 from exam_readiness.report_json import REPORT_FORMAT
+from exam_readiness.tiers import RULE_SET, RULES
 
 DOCS = Path(__file__).parent.parent / "docs"
 REPORT = DOCS.parent / "examples" / "synthetic-bank" / "reports" / "report.json"
@@ -25,9 +28,28 @@ def keys(value: object) -> set[str]:
 
 VALUES = {
     *("agree", "bank_less_strict", "bank_stricter", "settled_by_bank", "null", "none"),
+    "confidential",
     *("ready", "not_expected", "not_applicable"),
     *("link_not_opened", "file_present", "file_missing_or_empty"),
 }
+
+
+def test_every_value_the_report_can_hold_is_on_the_page():
+    page = (DOCS / "report-format.md").read_text("utf-8")
+    comparisons = {"agree", "bank_less_strict", "bank_stricter", "undecided", "settled_by_bank"}
+    sources = {"link_not_opened", "file_present", "file_missing_or_empty", "none"}
+    values = {*STATUSES, *comparisons, "not_declared", *sources, *(rule.id for rule in RULES)}
+    assert {value for value in values if f"`{value}`" not in page} == set()
+
+
+def test_a_rule_change_needs_a_new_rule_set():
+    checks = [(c.id, c.kinds, c.status, c.summary) for c in CROSS_CHECKS]
+    rules = repr((RULES, COMPONENTS, checks, Freshness())).encode()
+    found = (RULE_SET, hashlib.sha256(rules).hexdigest()[:16])
+    assert found == (1, "1aef6f27462f9970"), (
+        "The rules changed. Raise RULE_SET, add 'Results that change' to the changelog, "
+        "then update this pair (ADR 0006)."
+    )
 
 
 def test_the_json_page_and_the_json_report_name_the_same_fields():

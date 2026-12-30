@@ -31,7 +31,7 @@ At Tier 4 only eight components are expected, because the framework ties scrutin
 | 2.7 Privacy | yes | People can type in what they should not |
 | 2.8 Compliance | no | The output takes no action and reaches no customer unreviewed |
 | 2.9 Third party | yes | Vendor terms apply at any tier |
-| 2.10 Resilience | no | The work continues without it |
+| 2.10 Resilience | no | Assumed: the work can continue without it. The tier rule does not check this, and the report names high impact when it applies |
 | 2.11 Cybersecurity | yes | A low-risk tool can still be a way in |
 | 2.12 Monitoring | no | A person sees each result |
 | 2.13 Testing | no | The security test covers hostile input |

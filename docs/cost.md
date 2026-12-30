@@ -1,6 +1,6 @@
 # Cost and upkeep
 
-The tool is free and runs on a laptop. The cost is the time to write the records and keep them current.
+The tool is free and runs on a laptop. The cost is the time to write the records and keep them current. Nobody has measured the hours yet.
 
 | System | Records | Values to fill in |
 |---|---|---|
@@ -21,7 +21,7 @@ The first page lists what expires in the next 90 days. The JSON report gives an 
 
 ## What it replaces
 
-It replaces the search that starts when someone asks for evidence: which systems, which tier, which tests, how old, and whether the system has changed since. The tests, reviews and approvals still have to be done. Most of them are work the bank already does and does not record in one place.
+It replaces the search that starts when someone asks for evidence: which systems, which tier, which tests, how old, and whether the system has changed since. The tests, reviews and approvals still have to be done. Some may be work the bank already does. That has not been tested.
 
 ## Leaving
 

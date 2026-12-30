@@ -9,6 +9,7 @@ from evidence_samples import record
 from exam_readiness.errors import InputError
 from exam_readiness.evidence import load_evidence
 from exam_readiness.inventory import load_inventory
+from exam_readiness.yamlio import read_yaml
 
 
 @pytest.fixture
@@ -183,3 +184,30 @@ def test_a_named_pipe_is_not_read_as_a_source(write, tmp_path):
     write({"records": [{"kind": "approval", "source": "pipe"}]}, "e.yaml")
     loaded = load_evidence(load_inventory(write(inventory(system(evidence="e.yaml")))))
     assert loaded.records["memo-helper"][0].source_check == "file_missing_or_empty"
+
+
+def test_a_file_shared_by_two_systems_is_read_once(write, monkeypatch):
+    write({"records": [record("approval")]}, "e.yaml")
+    pair = [system(id=name, evidence="e.yaml") for name in ("one", "two")]
+    loaded = load_inventory(write(inventory(*pair)))
+    reads = []
+
+    def counting(path, label):
+        reads.append(label)
+        return read_yaml(path, label)
+
+    monkeypatch.setattr("exam_readiness.evidence.read_yaml", counting)
+    evidence = load_evidence(loaded)
+    assert reads == ["e.yaml"]
+    assert evidence.records["one"] == evidence.records["two"] != ()
+
+
+@pytest.mark.parametrize(("name", "limit"), [("MAX_TOTAL_BYTES", 100), ("MAX_PROBLEMS", 1)])
+def test_checking_stops_at_the_limits(write, monkeypatch, name, limit):
+    monkeypatch.setattr(f"exam_readiness.evidence.{name}", limit)
+    write({"records": [{}, {}, {}, {}]}, "e.yaml")
+    systems = [system(id=f"s{n}", evidence="e.yaml") for n in range(9)]
+    with pytest.raises(InputError) as caught:
+        load_evidence(load_inventory(write(inventory(*systems))))
+    assert "checking stopped here" in str(caught.value.problems[0])
+    assert len(caught.value.problems) < 36

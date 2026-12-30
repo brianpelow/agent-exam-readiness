@@ -18,6 +18,7 @@
   ],
   "institution": "Example Bank (synthetic)",
   "synthetic": true,
+  "handling": "none",
   "as_of": "2026-12-30",
   "inputs": [
     {

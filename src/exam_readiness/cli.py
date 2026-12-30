@@ -7,6 +7,7 @@ import contextlib
 import datetime as dt
 import io
 import os
+import re
 import secrets
 import sys
 import traceback
@@ -94,18 +95,28 @@ def _parser() -> argparse.ArgumentParser:
     check.set_defaults(run=_check)
     template = commands.add_parser("template", help="print a blank file to fill in")
     template.add_argument("which", choices=("inventory", "evidence"))
+    template.add_argument("--out", type=Path, help="write to this new file, not the screen")
     template.set_defaults(run=_template)
     return parser
+
+
+def _safe(line: str) -> str:
+    """Break up `##`, which some CI systems read as a command anywhere in a line."""
+    return re.sub("#(?=#)", "# ", line)
+
+
+def _warn(line: str) -> None:
+    print(_safe(line), file=sys.stderr)
 
 
 def _say(line: str) -> None:
     """Print one line. Losing the output never changes the result or the exit code."""
     try:
-        print(line, flush=True)
+        print(_safe(line), flush=True)
     except OSError as error:
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         if not isinstance(error, BrokenPipeError):
-            print(f"output could not be printed: {error.strerror}", file=sys.stderr)
+            _warn(f"output could not be printed: {error.strerror}")
 
 
 def _validate(args: argparse.Namespace) -> int:
@@ -129,7 +140,15 @@ def _write_draft(target: Path, text: str) -> Path:
     draft = target.with_name(f".{target.name}.{secrets.token_hex(4)}.draft")
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
     with os.fdopen(os.open(draft, flags, 0o666), "wb") as handle:
-        handle.write(text.encode("ascii"))
+        try:
+            handle.write(text.encode("ascii"))
+            handle.flush()
+        except BaseException:
+            with contextlib.suppress(OSError):
+                handle.close()
+            with contextlib.suppress(OSError):
+                draft.unlink()
+            raise
     return draft
 
 
@@ -178,11 +197,11 @@ def _named(ids: list[str]) -> str:
 
 def _gate(assessment: Assessment, gates: list[str], only: list[str]) -> int:
     """Exit code for the named findings, in the named systems or in all of them."""
-    if "failed" in gates and "missing" not in gates:
-        print(
-            "Gate: 'failed' without 'missing' passes when failed evidence is deleted. "
-            "Add 'missing'.",
-            file=sys.stderr,
+    unpaired = [name for name in ("missing", "thin") if name not in gates]
+    if "failed" in gates and unpaired:
+        _warn(
+            "Gate: 'failed' alone passes when a failed record is deleted or blanked. "
+            f"Add {' and '.join(unpaired)}."
         )
     systems = [s for s in assessment.systems if not only or s.system.id in only]
     found = []
@@ -191,7 +210,7 @@ def _gate(assessment: Assessment, gates: list[str], only: list[str]) -> int:
         if ids:
             found.append(f"{gate} {_named(ids)}")
     if found:
-        print(f"Gate: found {', '.join(found)}", file=sys.stderr)
+        _warn(f"Gate: found {', '.join(found)}")
         return EXIT_GATE
     return EXIT_OK
 
@@ -212,6 +231,16 @@ def _check(args: argparse.Namespace) -> int:
 
 def _template(args: argparse.Namespace) -> int:
     blank = blank_inventory() if args.which == "inventory" else blank_evidence()
+    if args.out:
+        try:
+            with args.out.open("x", encoding="utf-8", newline="\n") as handle:
+                handle.write(blank)
+        except FileExistsError as error:
+            problem = Problem(str(args.out), "already exists, so it is not overwritten")
+            raise InputError([problem]) from error
+        except OSError as error:
+            raise InputError([Problem(str(args.out), "cannot be written")]) from error
+        return EXIT_OK
     for line in blank.splitlines():
         _say(line)
     return EXIT_OK
@@ -226,13 +255,15 @@ def main(argv: list[str] | None = None) -> int:
         return args.run(args)
     except InputError as error:
         for problem in error.problems[:MAX_SHOWN]:
-            print(f"Problem: {problem}", file=sys.stderr)
+            _warn(f"Problem: {problem}")
         if len(error.problems) > MAX_SHOWN:
-            print(f"and {len(error.problems) - MAX_SHOWN} more problems", file=sys.stderr)
+            _warn(f"and {len(error.problems) - MAX_SHOWN} more problems")
         return EXIT_INPUT
     except Exception as error:  # a bug must not look like a finding, so it has its own code
-        traceback.print_exc()
-        print(f"Unexpected error: {error!r}. Please report it: {ISSUES}", file=sys.stderr)
+        # Indented, so text from an input cannot start a line.
+        for line in traceback.format_exc().splitlines():
+            _warn(f"  {line}")
+        _warn(f"Unexpected error: {error!r}. Please report it: {ISSUES}")
         return EXIT_BUG
 
 

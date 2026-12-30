@@ -126,7 +126,7 @@ def _system(value: object, where: str, problems: list[Problem]) -> System:
 
 def load_inventory(path: Path) -> Inventory:
     """Read and check an inventory. Raises InputError listing every problem."""
-    data, digest = read_yaml(path, path.name)
+    data, digest, _ = read_yaml(path, path.name)
     if not isinstance(data, dict):
         raise InputError([Problem(path.name, "must be a set of named fields")])
     if type(data.get("format")) is not int or data["format"] != FORMAT:

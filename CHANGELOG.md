@@ -5,7 +5,7 @@ A release that raises `rule_set` lists the results that change.
 ## [1.0.0rc2] - 2026-12-30
 
 ### Added
-- `template` prints a blank inventory or evidence file
+- `template` prints a blank inventory or evidence file, or writes it with `--out`
 - `--system` limits the gate to named systems, and the gate names the systems it found
 - The JSON report gives the framework edition, rule set, input hashes, how each source was checked and when each record expires
 - Page one states the decisions needed, why each control failed and what expires within 90 days
@@ -17,7 +17,8 @@ A release that raises `rule_set` lists the results that change.
 - The report calls the `decision_rebuild` record a decision reconstruction test. The name in evidence files is the same
 
 ### Fixed
-- The documented gate passed when a failed record was deleted. It now includes `missing`, and the tool warns when `failed` is used alone
+- The documented gate passed when a failed record was deleted. It now includes `missing` and `thin`, and the tool warns when `failed` is used without them
+- Text in an inventory could reach some CI systems as a command
 - A draft could follow a link planted in the output folder
 - When the second report could not be written, the first had already been replaced
 

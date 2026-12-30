@@ -64,6 +64,10 @@ def survives(name: str, source: str) -> bool:
 
 def main(names: list[str]) -> int:
     modules = names or sorted(path.name for path in (ROOT / PACKAGE).glob("*.py"))
+    unchanged = (ROOT / PACKAGE / modules[0]).read_text(encoding="utf-8")
+    if not survives(modules[0], unchanged):
+        print("The tests fail on unchanged code, so no result can be trusted")
+        return 2
     jobs = [(name, *mutant) for name in modules for mutant in mutants(name)]
     with ThreadPoolExecutor(os.cpu_count()) as pool:
         alive = list(pool.map(lambda job: survives(job[0], job[2]), jobs))

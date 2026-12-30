@@ -47,7 +47,7 @@ def _refuse(message: str, at: yaml.Event | yaml.Node) -> None:
     raise yaml.MarkedYAMLError(problem=message, problem_mark=at.start_mark)
 
 
-def read_yaml(path: Path, label: str) -> tuple[object, str]:
+def read_yaml(path: Path, label: str) -> tuple[object, str, int]:
     """One file's content and its SHA-256, or InputError naming it by `label` and the line."""
 
     def fail(message: str) -> InputError:
@@ -68,7 +68,7 @@ def read_yaml(path: Path, label: str) -> tuple[object, str]:
         raise fail("is not UTF-8 text") from error
     try:
         data = yaml.load(text, Loader=_StrictLoader)  # noqa: S506 - built on SafeLoader
-        return data, hashlib.sha256(raw).hexdigest()
+        return data, hashlib.sha256(raw).hexdigest(), len(raw)
     except yaml.MarkedYAMLError as error:
         mark = error.problem_mark
         line = f"line {mark.line + 1}: " if mark else ""
