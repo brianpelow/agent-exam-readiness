@@ -29,9 +29,12 @@ jobs:
         run: |
           modules=""
           if [ -n "$BASE" ]; then
-            for file in $(git diff --name-only --diff-filter=d "origin/$BASE...HEAD" -- 'src/exam_readiness/*.py'); do
-              modules="$modules $(basename "$file")"
-            done
-            if [ -z "$modules" ]; then echo "No module changed"; exit 0; fi
+            changed=$(git diff --name-only "origin/$BASE...HEAD")
+            # A change to the tests or the script can expose any module, so try them all.
+            if ! grep -qE '^(tests/|scripts/mutate\.py|\.github/workflows/mutation\.yml)' <<< "$changed"; then
+              files=$(git diff --name-only --diff-filter=d "origin/$BASE...HEAD" -- 'src/exam_readiness/*.py')
+              for file in $files; do modules="$modules $(basename "$file")"; done
+              if [ -z "$modules" ]; then echo "No module changed"; exit 0; fi
+            fi
           fi
           uv run python scripts/mutate.py $modules

@@ -330,17 +330,38 @@ def one_page(write, tmp_path, records=None, **overrides) -> str:
 OPEN = {"decision_consequence": "decision_support", "autonomy": "autonomous", "impact": "low"}
 
 
-def test_a_tier_that_cannot_be_narrowed_says_so(write, tmp_path, capsys):
-    # Hand check: no riskier than Tier 1, and only as risky as Tier 4 at the least.
-    factors = OPEN | {"data_sensitivity": "none", "reversibility": "partly_reversible"}
-    text = one_page(write, tmp_path, factors=factors | {"decision_consequence": "information_only"})
-    assert "The rules cannot decide or narrow the tier." in text
-    assert (
-        "Tier undecided: these rules cannot narrow it. You decide, with the system's owner" in text
+def test_an_open_tier_with_one_choice_left_reads_plainly(write, tmp_path):
+    # Hand check: no riskier than Tier 3 on any factor, and not fully human controlled.
+    factors = {"decision_consequence": "information_only"}
+    text = one_page(write, tmp_path, factors=factors)
+    assert "The rules cannot decide, but allow only Tier 3." in text
+    assert "Tier undecided: these rules allow 3. You decide, with the system's owner" in text
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"decision_consequence": "direct_action"},
+        {"data_sensitivity": "customer_or_financial"},
+        {"autonomy": "human_in_the_loop"},
+        {"autonomy": "human_on_the_loop"},
+        {"autonomy": "partly_autonomous"},
+        {"autonomy": "autonomous"},
+    ],
+)
+def test_what_the_tier_4_profile_rules_out_never_settles_at_tier_4(write, tmp_path, change):
+    write({"records": complete(4)}, "e.yaml")
+    allowed = {
+        "decision_consequence": "information_only",
+        "autonomy": "human_controlled",
+        "data_sensitivity": "confidential",
+    }
+    settled = run_all(write, tmp_path, factors=allowed, declared_tier=4)[2]["systems"][0]
+    assert settled["comparison"] == "settled_by_bank"
+    code, _, data = run_all(
+        write, tmp_path, "--fail-on", "tier-conflict", factors=allowed | change, declared_tier=4
     )
-    assert "Tier conflict" not in text
-    assert "Undecided (" not in text
-    assert "No gaps found" not in text
+    assert (code, data["systems"][0]["comparison"]) == (1, "bank_less_strict")
 
 
 def test_a_system_with_no_bank_tier_says_so(write, tmp_path):
@@ -856,16 +877,6 @@ def test_the_json_says_how_each_source_was_checked(write, tmp_path, source, chec
 # The remaining tests come from the second, cold board review.
 
 
-def test_a_rejected_tier_4_is_flagged_and_gated(write, tmp_path):
-    write({"records": complete(4)}, "e.yaml")
-    change = {"autonomy": "human_controlled", "data_sensitivity": "customer_or_financial"}
-    code, text, data = run_all(
-        write, tmp_path, "--fail-on", "tier-conflict", factors=change, declared_tier=4
-    )
-    assert (code, data["systems"][0]["rules_range"][1]) == (1, 3)
-    assert "Tier conflict" in text
-
-
 def test_an_untested_tier_1_system_is_a_decision_until_it_has_a_ready_test(write, tmp_path):
     factors = {
         "decision_consequence": "direct_action",
@@ -967,3 +978,48 @@ def test_reports_are_private_and_replacing_one_keeps_its_access(tmp_path):
     out.chmod(0o640)
     main(command)
     assert out.stat().st_mode & 0o777 == 0o640
+
+
+def test_a_failed_control_does_not_hide_an_untested_shutdown(write, tmp_path):
+    from evidence_samples import record
+
+    factors = {
+        "decision_consequence": "direct_action",
+        "reversibility": "irreversible",
+        "impact": "high",
+        "autonomy": "autonomous",
+    }
+    write({"records": [record("approval", approved=False)]}, "e.yaml")
+    said = lead(write, tmp_path, system(evidence="e.yaml", factors=factors, declared_tier=1))
+    assert "Two decisions are yours" in said
+    assert "with no current shutdown test" in said
+
+
+def test_a_name_too_long_for_the_disk_is_refused(tmp_path):
+    assert main(["check", str(SAMPLE), *AS_OF, "--html", str(tmp_path / ("x" * 300))]) == 2
+
+
+@pytest.mark.skipif(not hasattr(os, "chown") or os.geteuid() != 0, reason="needs to change groups")
+def test_replacing_a_report_keeps_its_group(tmp_path):
+    out = tmp_path / "r.html"
+    command = ["check", str(SAMPLE), *AS_OF, "--html", str(out)]
+    main(command)
+    os.chown(out, -1, 60)
+    out.chmod(0o640)
+    main(command)
+    assert (out.stat().st_gid, out.stat().st_mode & 0o777) == (60, 0o640)
+
+
+@pytest.mark.skipif(not hasattr(os, "chown"), reason="needs POSIX groups")
+def test_a_group_that_cannot_be_kept_loses_access(tmp_path, monkeypatch):
+    out = tmp_path / "r.html"
+    command = ["check", str(SAMPLE), *AS_OF, "--html", str(out)]
+    main(command)
+    out.chmod(0o640)
+
+    def refuse(*_):
+        raise PermissionError
+
+    monkeypatch.setattr("exam_readiness.cli.os.chown", refuse)
+    main(command)
+    assert out.stat().st_mode & 0o777 == 0o600

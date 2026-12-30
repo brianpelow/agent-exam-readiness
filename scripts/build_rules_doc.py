@@ -82,6 +82,9 @@ def render() -> str:
         for name, allowed in rule.needs.items():
             lines.append(f"- `{name}` is {' or '.join(f'`{value}`' for value in allowed)}")
         lines.append("")
+    lines.append(
+        "An undecided system that acts directly, uses customer or financial data, or is not fully controlled by a person can be Tier 3 at the loosest, because the OCC's Tier 4 profile rules those out."
+    )
     text = "\n".join(lines).rstrip() + "\n" + EVIDENCE_INTRO
     for component in COMPONENTS:
         for item in component.evidence:

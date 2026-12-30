@@ -58,7 +58,7 @@ def decisions(assessment: Assessment) -> str:
             "whether the {} systems with a failed control keep running while they are fixed",
         ),
         (
-            sum(s.cannot_show_shutdown and not s.count("failed") for s in systems),
+            sum(s.cannot_show_shutdown for s in systems),
             "whether the system held to Tier 1 with no current shutdown test keeps running until "
             "it is tested",
             "whether the {} systems held to Tier 1 with no current shutdown test keep running "
@@ -98,16 +98,15 @@ def decisions(assessment: Assessment) -> str:
 
 
 def _allowed(result: SystemResult) -> str:
-    """The tiers an undecided system could be, or nothing when it could be any."""
-    tiers = [str(n) for n in range(result.tier.strictest, result.tier.loosest + 1)]
-    return "" if len(tiers) == 4 else joined(tiers, "or")
+    """The tiers an undecided system could be."""
+    tiers = range(result.tier.strictest, result.tier.loosest + 1)
+    return joined([str(tier) for tier in tiers], "or")
 
 
 def rules_tier(result: SystemResult) -> str:
     if result.tier.tier:
         return str(result.tier.tier)
-    allowed = _allowed(result)
-    return f"Undecided ({allowed})" if allowed else "Undecided"
+    return f"Undecided ({_allowed(result)})"
 
 
 def tier_question(result: SystemResult) -> tuple[str, str] | None:
@@ -125,8 +124,7 @@ def tier_question(result: SystemResult) -> tuple[str, str] | None:
             "You decide, with the system's owner",
         )
     if result.comparison == "undecided":
-        limit = f"these rules allow {allowed}" if allowed else "these rules cannot narrow it"
-        return "Tier undecided", f"{limit}. You decide, with the system's owner"
+        return "Tier undecided", f"these rules allow {allowed}. You decide, with the system's owner"
     if result.comparison == "not_declared":
         return "No bank tier", f"these rules say {result.tier.tier}"
     return None
@@ -142,8 +140,6 @@ def tier_sentence(result: SystemResult) -> str:
     allowed = _allowed(result)
     if result.comparison == "settled_by_bank":
         return f"{says} The rules cannot decide, and a current risk assessment settles it."
-    if not allowed:
-        return f"{says} The rules cannot decide or narrow the tier."
     return f"{says} The rules cannot decide, but allow only Tier {allowed}."
 
 

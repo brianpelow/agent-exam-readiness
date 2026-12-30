@@ -51,11 +51,13 @@ class TierRule:
         )
 
 
-# What the OCC's Tier 4 profile rules out, whatever the other factors say.
-NEVER_TIER_4 = {
-    "decision_consequence": "direct_action",
-    "data_sensitivity": "customer_or_financial",
-}
+def _ruled_out_of_tier_4(factors: Mapping[str, str]) -> bool:
+    """What the OCC's Tier 4 profile rules out, whatever the other factors say."""
+    return (
+        factors["decision_consequence"] == "direct_action"
+        or factors["data_sensitivity"] == "customer_or_financial"
+        or factors["autonomy"] != "human_controlled"
+    )
 
 
 def _rank(name: str, value: str) -> int:
@@ -157,7 +159,7 @@ def classify(factors: Mapping[str, str]) -> TierResult:
                 not_weighed=_not_weighed(rule, factors),
             )
     loosest = min((r.tier for r in RULES if r.covers_from_below(factors)), default=4)
-    if any(factors[name] == value for name, value in NEVER_TIER_4.items()):
+    if _ruled_out_of_tier_4(factors):
         loosest = min(loosest, 3)
     return TierResult(
         None,

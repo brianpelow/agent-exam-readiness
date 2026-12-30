@@ -13,7 +13,7 @@ One YAML file lists the systems. `examples/synthetic-bank/inventory.yaml` is a c
 Each system has an `id`, `name`, `kind`, `owner`, `purpose`, `last_material_change` and seven `factors`.
 
 - `kind` is `agent` for a system that can take actions or use tools, and `generative` for one that only produces content a person uses. It does not affect the tier.
-- `last_material_change` (YYYY-MM-DD) is the last change that could alter how the system behaves or what it can reach: a new model or version, a new tool, a wider permission, a new data source or a new use. Use the bank's own definition where it has one. For a system that has not changed, give the date it went live. Evidence dated earlier is stale.
+- `last_material_change` (YYYY-MM-DD) is the last change that could alter how the system behaves or what it can reach: a new model or version, a new tool, a wider permission, a new data source or a new use. Use the bank's own definition where it has one. Before a release, use the day the release candidate was fixed and before its tests began. For a system that has not changed, give the date it went live. Evidence dated earlier is stale.
 
 `declared_tier` is the bank's own tier, 1 to 4, and may be left out. `evidence` is the path of the system's evidence file, relative to the inventory, and may be left out when there is none.
 
