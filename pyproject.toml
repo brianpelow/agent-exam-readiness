@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agent-exam-readiness"
+version = "0.1.0"
+description = "Deterministic exam-readiness check for a bank's AI agents and generative AI systems"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+authors = [{ name = "Brian Pelow" }]
+dependencies = ["pyyaml>=6.0.2,<7"]
+
+[dependency-groups]
+dev = ["pytest>=8.2.0", "pytest-cov>=5.0.0", "ruff>=0.6.0"]
+
+[project.scripts]
+exam-readiness = "exam_readiness.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/exam_readiness"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
