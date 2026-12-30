@@ -19,6 +19,8 @@ The value scale for each factor is ours. So is the reading of each profile. Wher
 
 Two of the seven factors, explainability and provenance, appear in no tier profile. They are reported and do not move the tier.
 
+A profile can also be silent on a factor that matters. The Tier 4 profile does not mention impact or reversibility, so a high-impact tool that a person fully controls is still Tier 4. The rule follows the profile, and the report names any factor at its riskiest value that the profile left out.
+
 ## Consequences
 
 A reader can check any result by hand. A test walks every combination of factor values and confirms that no system matches two tiers. If the OCC revises a profile, the change is confined to one table, its tests and the counts in ADR 0003.

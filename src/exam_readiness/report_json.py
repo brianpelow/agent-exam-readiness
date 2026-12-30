@@ -62,6 +62,7 @@ def _system(result: SystemResult) -> dict:
         "rules_range": [tier.strictest, tier.loosest],
         "rule": tier.rule_id,
         "decided_by": list(tier.decided_by),
+        "not_weighed": list(tier.not_weighed),
         "blocked_by": {rule: list(factors) for rule, factors in tier.blocked_by.items()},
         "comparison": result.comparison,
         "needs_tier_decision": result.needs_tier_decision,

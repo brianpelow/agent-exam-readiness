@@ -395,3 +395,55 @@ def test_a_current_risk_assessment_settles_an_undecided_tier(run):
 def test_anything_less_leaves_the_tier_open(run, declared, change, comparison):
     result = run([record("risk_assessment", **change)], factors=MODERATE, declared_tier=declared)
     assert (result.comparison, result.checked_as) == (comparison, 1)
+
+
+# The remaining tests come from the final independent review.
+
+
+@pytest.mark.parametrize(
+    ("kind", "name"), [(kind, name) for kind, fields in FIELDS.items() for name in fields]
+)
+def test_leaving_out_any_field_makes_the_record_thin(run, kind, name):
+    found = item(run([record(kind, **{name: None})]), kind)
+    assert (found.status, len(found.reasons)) == ("thin", 1)
+
+
+FAILED = {"date": "2026-10-10", "result": "fail"}
+
+
+@pytest.mark.parametrize(
+    ("later", "status"),
+    [
+        ({"date": "2026-10-11"}, "ready"),
+        ({"date": "2026-10-11", "result": None}, "failed"),
+        ({"date": "2026-10-11", "source": None}, "failed"),
+    ],
+)
+def test_only_a_complete_later_record_clears_a_failure(run, later, status):
+    records = [record("shutdown_test", **FAILED), record("shutdown_test", **later)]
+    assert item(run(records), "shutdown_test").status == status
+
+
+def test_a_blank_record_cannot_hide_a_failure_nobody_asked_about(run):
+    records = [
+        record("shutdown_test", **FAILED),
+        {"kind": "shutdown_test", "date": "2026-10-11"},
+    ]
+    result = run(records, factors=TIER_4, declared_tier=4)
+    assert component(result, "2.10").status == "failed"
+
+
+def test_a_failure_cleared_once_stays_cleared(run):
+    records = [
+        record("shutdown_test", **FAILED),
+        record("shutdown_test", date="2026-10-11"),
+        record("shutdown_test", date="2026-10-12", source=None),
+    ]
+    assert item(run(records), "shutdown_test").status == "thin"
+
+
+@pytest.mark.parametrize("answer", [None, False])
+def test_vendor_training_is_not_asked_of_a_system_built_in_house(run, answer):
+    in_house = TIER_1 | {"provenance": "in_house"}
+    records = [record("privacy_review", vendor_training_blocked=answer)]
+    assert item(run(records, factors=in_house), "privacy_review").status == "ready"

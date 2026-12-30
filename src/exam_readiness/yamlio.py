@@ -46,11 +46,11 @@ def _refuse(message: str, at: yaml.Event | yaml.Node) -> None:
     raise yaml.MarkedYAMLError(problem=message, problem_mark=at.start_mark)
 
 
-def read_yaml(path: Path) -> object:
-    """Parse one file, or raise InputError naming the file and the line."""
+def read_yaml(path: Path, label: str) -> object:
+    """Parse one file, or raise InputError naming the file by `label` and the line."""
 
     def fail(message: str) -> InputError:
-        return InputError([Problem(path.name, message)])
+        return InputError([Problem(label, message)])
 
     try:
         if not path.is_file():

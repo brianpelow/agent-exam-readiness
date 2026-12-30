@@ -56,27 +56,27 @@ Every record also needs a `date`, a `performed_by` and a `source`. The source is
 
 A system is held to the stricter of the bank's tier and the strictest tier the rules allow. An undecided system is settled when the bank's tier is inside the range and a ready risk assessment gives the same tier. It is then held to the bank's tier.
 
-When two records of a kind exist, the latest counts. On the same day, the worse one does. A failure with no date always counts. Records dated after the report date are mentioned and not counted.
+When two records of a kind exist, the latest counts. On the same day, the worse one does. A failure stays until a later complete record replaces it, and a failure with no date always counts. Records dated after the report date are mentioned and not counted.
 
 | Component | Pillars | Record | Fields | Tier 4 |
 |---|---|---|---|---|
-| 2.1 Defined purpose and permitted use | Purpose | `purpose_statement` | `permitted_uses` (list); `prohibited_actions` (list); `escalation_trigger` (text) | yes |
-| 2.2 Risk classification and criticality assessment | Risk | `risk_assessment` | `assessed_tier` (1 to 4, thin unless it matches the inventory); `rationale` (text) | yes |
-| 2.3 Human-in-the-loop and human-on-the-loop controls | Control, Oversight | `oversight_review` | `reviewer_role` (text); `can_stop_system` (`true`, or the check fails); `overrides_logged` (`true`, or the check fails) | no |
-| 2.4 Governance and accountability | Oversight | `approval` | `approved_by` (text); `approved` (`true`, or the check fails) | yes |
-| 2.5 Model risk management | Control | `validation` | `result` (`pass` or `fail`); `repeated_runs` (number, at least 2) | no |
-| 2.6 Data governance | Control | `data_review` | `data_sources` (list); `access_reviewed` (`true`, or the check fails) | yes |
-| 2.7 Privacy | Control | `privacy_review` | `retention_days` (number); `vendor_training_blocked` (`true`, or the check fails) | yes |
-| 2.8 Compliance | Control | `compliance_review` | `obligations` (list); `outputs_tested` (`true`, or the check fails) | no |
-| 2.9 Third-party and vendor risk | Assurance | `vendor_review` | Vendor systems only. `provider` (text); `incident_notice_hours` (number); `change_notice_days` (number) | yes |
-| 2.10 Operational resilience | Resilience | `shutdown_test` | `result` (`pass` or `fail`); `seconds_to_stop` (number) | no |
-| 2.10 Operational resilience | Resilience | `fallback_test` | `result` (`pass` or `fail`); `fallback` (text) | no |
-| 2.11 Cybersecurity | Control, Resilience | `security_test` | `result` (`pass` or `fail`); `threats_tested` (list, must include `prompt_injection` and `excessive_permissions`) | yes |
-| 2.12 Performance monitoring | Oversight | `monitoring_review` | `measures` (list); `alert_threshold` (text); `breaches_escalated` (`true`, or the check fails) | no |
-| 2.13 Testing | Assurance | `adversarial_test` | `result` (`pass` or `fail`); `cases_run` (number, at least 1) | no |
-| 2.14 Documentation and auditability | Assurance | `decision_rebuild` | `decisions_sampled` (number, at least 1); `decisions_rebuilt` (number) | no |
-| 2.15 Internal audit and independent challenge | Assurance | `internal_audit` | `independent_of_builders` (`true`, or the check fails); `overdue_findings` (number, more than 0 fails) | no |
-| 2.16 Reporting and transparency | Oversight | `management_report` | `reported_to` (text); `matches_inventory` (`true`, or the check fails) | yes |
+| 2.1 Defined purpose and permitted use | Purpose | `purpose_statement` | `permitted_uses` (list): what the system may do<br>`prohibited_actions` (list): what it must never do<br>`escalation_trigger` (text): when it must hand over to a person | yes |
+| 2.2 Risk classification and criticality assessment | Risk | `risk_assessment` | `assessed_tier` (1 to 4, thin unless it matches the inventory): the tier the assessment reached<br>`rationale` (text): why | yes |
+| 2.3 Human-in-the-loop and human-on-the-loop controls | Control, Oversight | `oversight_review` | `reviewer_role` (text): who reviews the system's work<br>`can_stop_system` (`true`, or the check fails): that person can halt it<br>`overrides_logged` (`true`, or the check fails): decisions to overrule it are recorded | no |
+| 2.4 Governance and accountability | Oversight | `approval` | `approved_by` (text): who approved it to operate<br>`approved` (`true`, or the check fails): approval was given | yes |
+| 2.5 Model risk management | Control | `validation` | `result` (`pass` or `fail`): how the test ended<br>`repeated_runs` (number, at least 2): times the same test was run, since one run of a generative system proves little | no |
+| 2.6 Data governance | Control | `data_review` | `data_sources` (list): data the system reads<br>`access_reviewed` (`true`, or the check fails): who and what can reach that data was reviewed | yes |
+| 2.7 Privacy | Control | `privacy_review` | `retention_days` (number): how long inputs and outputs are kept<br>`vendor_training_blocked` (`true`, or the check fails): the vendor cannot train models on the bank's data. Not checked for systems built in house | yes |
+| 2.8 Compliance | Control | `compliance_review` | `obligations` (list): laws and rules that apply<br>`outputs_tested` (`true`, or the check fails): outputs were tested against them | no |
+| 2.9 Third-party and vendor risk | Assurance | `vendor_review` | Vendor systems only. `provider` (text): the vendor<br>`incident_notice_hours` (number): hours the vendor has to report an incident<br>`change_notice_days` (number): days of notice before the vendor changes the service | yes |
+| 2.10 Operational resilience | Resilience | `shutdown_test` | `result` (`pass` or `fail`): how the test ended<br>`seconds_to_stop` (number): time from the stop order to the last action | no |
+| 2.10 Operational resilience | Resilience | `fallback_test` | `result` (`pass` or `fail`): how the test ended<br>`fallback` (text): how the work continues without the system | no |
+| 2.11 Cybersecurity | Control, Resilience | `security_test` | `result` (`pass` or `fail`): how the test ended<br>`threats_tested` (list, must include `prompt_injection` and `excessive_permissions`): attacks that were tried | yes |
+| 2.12 Performance monitoring | Oversight | `monitoring_review` | `measures` (list): what is monitored<br>`alert_threshold` (text): the level that raises an alert<br>`breaches_escalated` (`true`, or the check fails): every breach was escalated. Also `true` when there were none | no |
+| 2.13 Testing | Assurance | `adversarial_test` | `result` (`pass` or `fail`): how the test ended<br>`cases_run` (number, at least 1): hostile or unusual cases tried | no |
+| 2.14 Documentation and auditability | Assurance | `decision_rebuild` | `decisions_sampled` (number, at least 1): past decisions picked for the test<br>`decisions_rebuilt` (number): how many could be fully reconstructed from records alone | no |
+| 2.15 Internal audit and independent challenge | Assurance | `internal_audit` | `independent_of_builders` (`true`, or the check fails): the auditors did not build or validate the system<br>`overdue_findings` (number, more than 0 fails): audit findings past their due date | no |
+| 2.16 Reporting and transparency | Oversight | `management_report` | `reported_to` (text): the committee or executive<br>`matches_inventory` (`true`, or the check fails): the report lists the same systems as the inventory | yes |
 
 Each field check is identified by its record and field, such as `shutdown_test.result`.
 

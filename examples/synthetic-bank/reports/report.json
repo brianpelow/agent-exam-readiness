@@ -54,6 +54,7 @@
         "impact",
         "autonomy"
       ],
+      "not_weighed": [],
       "blocked_by": {},
       "comparison": "agree",
       "needs_tier_decision": false,
@@ -425,6 +426,7 @@
       ],
       "rule": "TIER-UNDECIDED",
       "decided_by": [],
+      "not_weighed": [],
       "blocked_by": {
         "TIER-1": [
           "impact"
@@ -821,6 +823,7 @@
         "impact",
         "autonomy"
       ],
+      "not_weighed": [],
       "blocked_by": {},
       "comparison": "bank_less_strict",
       "needs_tier_decision": false,
@@ -1210,6 +1213,9 @@
         "impact",
         "autonomy"
       ],
+      "not_weighed": [
+        "data_sensitivity"
+      ],
       "blocked_by": {},
       "comparison": "agree",
       "needs_tier_decision": false,
@@ -1587,6 +1593,7 @@
         "autonomy",
         "data_sensitivity"
       ],
+      "not_weighed": [],
       "blocked_by": {},
       "comparison": "agree",
       "needs_tier_decision": false,
@@ -1958,6 +1965,7 @@
         "autonomy",
         "data_sensitivity"
       ],
+      "not_weighed": [],
       "blocked_by": {},
       "comparison": "agree",
       "needs_tier_decision": false,

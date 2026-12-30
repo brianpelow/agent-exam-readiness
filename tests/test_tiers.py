@@ -161,3 +161,14 @@ def test_more_risk_never_loosens_the_range():
 )
 def test_the_banks_tier_is_compared_never_replaced(declared, factors, expected):
     assert compare(declared, classify(factors)) == expected
+
+
+def test_a_risky_factor_the_profile_leaves_out_is_named():
+    risky = WRITING_TOOL | {"impact": "high", "reversibility": "irreversible"}
+    assert classify(risky).tier == 4
+    assert classify(risky).not_weighed == ("reversibility", "impact")
+    assert classify(WRITING_TOOL).not_weighed == ()
+
+
+def test_nothing_is_flagged_at_the_strictest_tier():
+    assert classify(PAYMENT_AGENT).not_weighed == ()

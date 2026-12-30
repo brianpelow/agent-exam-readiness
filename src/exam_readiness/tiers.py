@@ -117,7 +117,20 @@ class TierResult:
     strictest: int
     loosest: int
     decided_by: tuple[str, ...] = ()
+    not_weighed: tuple[str, ...] = ()
     blocked_by: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+
+def _not_weighed(rule: TierRule, factors: Mapping[str, str]) -> tuple[str, ...]:
+    """Factors at their riskiest value that the tier profile does not mention.
+
+    Tier 1 is already the strictest, so nothing there could matter.
+    """
+    if rule.tier == 1:
+        return ()
+    return tuple(
+        name for name in SCORED if name not in rule.needs and _rank(name, factors[name]) == 0
+    )
 
 
 def classify(factors: Mapping[str, str]) -> TierResult:
@@ -131,6 +144,7 @@ def classify(factors: Mapping[str, str]) -> TierResult:
                 strictest=rule.tier,
                 loosest=rule.tier,
                 decided_by=tuple(rule.needs),
+                not_weighed=_not_weighed(rule, factors),
             )
     return TierResult(
         None,

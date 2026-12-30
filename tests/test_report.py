@@ -229,6 +229,7 @@ def test_a_bad_report_date_is_refused(value, capsys):
         ("undecided", 1),
         ("not-declared", 0),
         ("not-declared,failed", 1),
+        ("not-declared, failed", 1),
     ],
 )
 def test_the_gate_is_off_unless_asked_for(gate, code):
@@ -503,3 +504,15 @@ def test_a_failed_control_comes_before_paperwork_at_a_stricter_tier(write, capsy
     main(["check", str(write(inventory(paperwork, failed))), *AS_OF])
     lines = capsys.readouterr().out.splitlines()
     assert [line.split(":")[0].strip() for line in lines[1:]] == ["failed", "paperwork"]
+
+
+def test_a_draft_never_replaces_an_input(write):
+    write({"records": []}, ".r.html.draft")
+    path = write(inventory(system(evidence=".r.html.draft")))
+    assert main(["check", str(path), *AS_OF, "--html", str(path.parent / "r.html")]) == 2
+    assert (path.parent / ".r.html.draft").read_text() == "records: []\n"
+
+
+def test_the_page_names_a_factor_the_profile_leaves_out(sample):
+    text = Page(sample[0]).text
+    assert "does not mention it: data sensitivity (customer or financial)." in text
