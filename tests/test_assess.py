@@ -447,3 +447,19 @@ def test_vendor_training_is_not_asked_of_a_system_built_in_house(run, answer):
     in_house = TIER_1 | {"provenance": "in_house"}
     records = [record("privacy_review", vendor_training_blocked=answer)]
     assert item(run(records, factors=in_house), "privacy_review").status == "ready"
+
+
+def test_every_standing_failure_is_named(run):
+    records = [
+        record("oversight_review", can_stop_system=False),
+        record("oversight_review", date="2026-10-05", overrides_logged=False, can_stop_system=None),
+    ]
+    found = item(run(records), "oversight_review")
+    assert found.status == "failed"
+    assert any("overrides are not logged" in reason for reason in found.reasons)
+    assert any("cannot stop the system" in reason for reason in found.reasons)
+
+
+def test_the_same_failure_twice_is_named_once(run):
+    records = [record("shutdown_test", **FAILED), record("shutdown_test", **FAILED)]
+    assert len(item(run(records), "shutdown_test").reasons) == 1

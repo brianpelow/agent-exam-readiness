@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from conftest import inventory, system
 
 from exam_readiness.cli import main
@@ -63,3 +64,14 @@ def test_a_reader_that_closes_early_causes_no_traceback():
     assert done.returncode == 1, "a closed pipe must not hide a tripped gate"
     assert "Traceback" not in done.stderr
     assert "BrokenPipe" not in done.stderr
+
+
+@pytest.mark.parametrize("command", ["check", "validate"])
+@pytest.mark.parametrize("ending", [">&-", "| true", "> /dev/full"])
+def test_losing_the_output_never_looks_like_a_tripped_gate(command, ending):
+    if "full" in ending and not Path("/dev/full").exists():
+        pytest.skip("needs /dev/full")
+    line = f"set -o pipefail; {sys.executable} -m exam_readiness.cli {command} {SYNTHETIC} {ending}"
+    done = subprocess.run(["bash", "-c", line], capture_output=True, text=True)
+    assert done.returncode == 0
+    assert "Traceback" not in done.stderr

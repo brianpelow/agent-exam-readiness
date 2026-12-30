@@ -9,7 +9,7 @@ import datetime as dt
 from calendar import monthrange
 from collections import Counter
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .components import (
     COMPONENTS,
@@ -258,9 +258,8 @@ def _item(
     late = len(matching) - len(usable)
     notes = (f"{late} dated after the report date, not counted",) if late else ()
     results = []
-    for record, found in _that_count(
-        [(r, _findings(r, needed, system, months, as_of)) for r in usable]
-    ):
+    counted = _that_count([(r, _findings(r, needed, system, months, as_of)) for r in usable])
+    for record, found in counted:
         status = found[0].status if found else "ready"
         reasons = tuple(f.reason for f in found)
         results.append(Item(needed.kind, needed.title, status, reasons, notes, record))
@@ -270,7 +269,14 @@ def _item(
         if usable:
             notes = (f"{len(usable)} supplied, not asked for here", *notes)
         return Item(needed.kind, needed.title, absent, notes=notes)
-    return worst
+    others = (
+        f"{finding.reason} ({f'record dated {record.date}' if record.date else 'undated record'})"
+        for record, found in counted
+        if record is not worst.record
+        for finding in found
+        if finding.status == "failed" and finding.reason not in worst.reasons
+    )
+    return replace(worst, reasons=(*worst.reasons, *dict.fromkeys(others)))
 
 
 def _absent(component: Component, system: System, tier: int) -> str:
