@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0rc1] - 2026-12-30
 
 ### Added
 - Inventory format, strict loader and `exam-readiness validate`
