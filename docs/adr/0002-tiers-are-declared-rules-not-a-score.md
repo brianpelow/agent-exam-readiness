@@ -19,7 +19,7 @@ The value scale for each factor is ours. So is the reading of each profile. Wher
 
 Two of the seven factors, explainability and provenance, appear in no tier profile. They are reported and do not move the tier.
 
-A profile can also be silent on a factor that matters. The Tier 4 profile does not mention impact or reversibility, so a high-impact tool that a person fully controls is still Tier 4. The rule follows the profile, and the report names any factor at its riskiest value that the profile left out.
+A profile can also be silent on a factor that matters. The Tier 4 profile does not mention impact or reversibility, so a high-impact tool that a person fully controls is still Tier 4. The rule follows the profile, and below Tier 1 the report names any of the five scored factors that is at its riskiest value and missing from the profile.
 
 ## Consequences
 

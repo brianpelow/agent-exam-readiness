@@ -81,10 +81,22 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _say(line: str) -> None:
+    """Print one line. Losing the output never changes the result or the exit code."""
+    if sys.stdout is None:
+        return
+    try:
+        print(line, flush=True)
+    except OSError as error:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        if not isinstance(error, BrokenPipeError):
+            print(f"output could not be printed: {error.strerror}", file=sys.stderr)
+
+
 def _validate(args: argparse.Namespace) -> int:
     inventory = load_inventory(args.inventory)
     load_evidence(inventory)
-    print(f"Valid: {inventory.institution}, {len(inventory.systems)} systems")
+    _say(f"Valid: {inventory.institution}, {len(inventory.systems)} systems")
     return EXIT_OK
 
 
@@ -127,10 +139,10 @@ def _write_all(reports: list[tuple[Path, str]], inputs: list[Path]) -> None:
 
 def _print_summary(assessment: Assessment) -> None:
     institution = assessment.inventory.institution
-    print(f"{institution}, as of {assessment.as_of}: {headline(assessment)}")
+    _say(f"{institution}, as of {assessment.as_of}: {headline(assessment)}")
     for result in assessment.systems:
         if result.needs_attention:
-            print(f"  {result.system.id}: {gap_counts(result)}. {tier_sentence(result)}")
+            _say(f"  {result.system.id}: {gap_counts(result)}. {tier_sentence(result)}")
 
 
 def _check(args: argparse.Namespace) -> int:
@@ -140,11 +152,7 @@ def _check(args: argparse.Namespace) -> int:
     reports = [(target, render(assessment)) for target, render in outputs if target]
     if reports:
         _write_all(reports, input_files(inventory))
-    try:
-        _print_summary(assessment)
-        sys.stdout.flush()
-    except BrokenPipeError:  # the reader, such as `head`, closed early; the gate still runs
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+    _print_summary(assessment)
     counts = summary(assessment)
     tripped = [name for name in dict.fromkeys(args.fail_on) if counts[GATES[name]]]
     if tripped:
