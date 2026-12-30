@@ -22,7 +22,7 @@ The first user is the person who has to answer for one Tier 1 AI agent at a US n
 
 ## From release candidate to 1.0
 
-1.0 means the input format, the JSON fields and the rule set are stable. It ships when the owner accepts it, and the two measures above are tested afterwards. The README keeps saying that no bank has used it until one has.
+1.0 means the input format, the JSON fields and the rule set are stable. It ships when the owner accepts it, and the two measures above are tested afterwards. The README says it is new, and that no bank is known to be using it, until that changes.
 
 ## When to stop
 
