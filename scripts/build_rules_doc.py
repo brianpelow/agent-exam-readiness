@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from exam_readiness.assess import CROSS_CHECKS
 from exam_readiness.components import (
     COMPONENTS,
     COUNT_LIMIT,
@@ -42,10 +43,12 @@ Every record also needs a `date`, a `performed_by` and a `source`. The source is
 | `stale` | Older than the window, or from before the last material change |
 | `thin` | The record leaves something out |
 | `ready` | None of the above |
-| `not_expected` | Not asked for at Tier 4. A record that shows a failure still counts |
-| `not_applicable` | Vendor terms for a system built in house |
+| `not_expected` | Not asked for at Tier 4. A record that shows a failure still counts, and nothing else does |
+| `not_applicable` | Vendor terms for a system built in house, with the same exception |
 
-A system is held to the stricter of the bank's tier and the strictest tier the rules allow. When two records of a kind exist, the latest counts. On the same day, the worse one does. Records dated after the report date are not counted.
+A system is held to the stricter of the bank's tier and the strictest tier the rules allow. An undecided system is settled when the bank's tier is inside the range and a ready risk assessment gives the same tier. It is then held to the bank's tier.
+
+When two records of a kind exist, the latest counts. On the same day, the worse one does. A failure with no date always counts. Records dated after the report date are mentioned and not counted.
 
 | Component | Pillars | Record | Fields | Tier 4 |
 |---|---|---|---|---|
@@ -88,11 +91,15 @@ def render() -> str:
                 f"| {component.id} {component.name} | {', '.join(component.pillars)} "
                 f"| `{item.kind}` | {note}{fields} | {expected} |\n"
             )
+    text += (
+        "\nEach field check is identified by its record and field, such as "
+        "`shutdown_test.result`.\n\n## Checks that read more than one field\n\n"
+        "| ID | Record | Status | When |\n|---|---|---|---|\n"
+    )
+    for check in CROSS_CHECKS:
+        text += f"| {check.id} | `{check.kind}` | `{check.status}` | {check.summary} |\n"
     return text + (
-        "\nThree checks read more than one field. An approval by the system's own owner is thin. "
-        "A risk assessment that disagrees with the inventory's tier is thin. A rebuild test that "
-        "recovers fewer decisions than it sampled fails.\n\n"
-        "Agent identity, delegation and signing belong to component 2.11 and are not assessed.\n"
+        "\nAgent identity, delegation and signing belong to component 2.11 and are not assessed.\n"
     )
 
 

@@ -17,7 +17,8 @@ from .fields import Fields
 from .inventory import Inventory, System
 from .yamlio import read_yaml
 
-_LINK = re.compile(r"https://[^\s/]+\S*")
+_LINK = re.compile(r"https://[A-Za-z0-9][A-Za-z0-9.:-]*([/?#]\S*)?")
+_PEEK = 1_000_000
 
 
 @dataclass(frozen=True)
@@ -34,18 +35,24 @@ def _inside(folder: Path, name: str) -> Path | None:
     """`name` resolved under `folder`, or None when it leads anywhere else."""
     if Path(name).is_absolute() or PureWindowsPath(name).drive or ":" in name:
         return None
-    target = (folder / name).resolve()
+    try:
+        target = (folder / name).resolve()
+    except (OSError, RuntimeError):  # a loop of links, reported differently across versions
+        return None
     return target if target.is_relative_to(folder) else None
 
 
 def _holds_something(path: Path) -> bool:
     try:
-        return path.is_file() and path.stat().st_size > 0
+        if not path.is_file():
+            return False
+        with path.open("rb") as handle:
+            return bool(handle.read(_PEEK).strip())
     except OSError:
         return False
 
 
-def _source(fields: Fields, folder: Path) -> tuple[str, bool]:
+def _source(fields: Fields, folder: Path, inputs: frozenset[Path]) -> tuple[str, bool]:
     source = fields.text("source", required=False)
     if not source:
         return "", False
@@ -54,6 +61,9 @@ def _source(fields: Fields, folder: Path) -> tuple[str, bool]:
     target = _inside(folder, source)
     if target is None:
         fields.fail("source", "must be a path inside the inventory folder or an https link")
+        return source, False
+    if target in inputs:
+        fields.fail("source", "must point at a document, not at the inventory or evidence file")
         return source, False
     return source, _holds_something(target)
 
@@ -74,22 +84,27 @@ def _value(fields: Fields, field: Field) -> object:
             return fields.optional_number(name, 1, 4)
 
 
-def _record(value: object, where: str, folder: Path, problems: list[Problem]) -> Record | None:
+def _record(
+    value: object, where: str, folder: Path, inputs: frozenset[Path], problems: list[Problem]
+) -> Record | None:
     fields = Fields(value, where, problems)
     kind = fields.choice("kind", tuple(EVIDENCE))
     if not kind:
         return None
     date = fields.date("date", required=False)
     performed_by = fields.text("performed_by", required=False)
-    source, found = _source(fields, folder)
+    source, found = _source(fields, folder, inputs)
     values = {field.name: _value(fields, field) for field in EVIDENCE[kind].fields}
     fields.finish()
     return Record(kind, date, performed_by, source, found, values)
 
 
-def _load(system: System, where: str, folder: Path, problems: list[Problem]) -> tuple[Record, ...]:
+def _load(
+    system: System, where: str, inventory: Inventory, problems: list[Problem]
+) -> tuple[Record, ...]:
     if system.evidence is None:
         return ()
+    folder = inventory.folder
     path = _inside(folder, system.evidence)
     if path is None:
         message = "must be a path inside the inventory folder"
@@ -102,7 +117,7 @@ def _load(system: System, where: str, folder: Path, problems: list[Problem]) -> 
         return ()
     top = Fields(data, "", found := [])
     records = [
-        _record(value, f"records[{index}]", folder, found)
+        _record(value, f"records[{index}]", folder, frozenset({path, inventory.path}), found)
         for index, value in enumerate(top.items("records"))
     ]
     top.finish()
@@ -114,7 +129,7 @@ def load_evidence(inventory: Inventory) -> dict[str, tuple[Record, ...]]:
     """Every system's records by system id. Raises InputError listing every problem."""
     problems: list[Problem] = []
     loaded = {
-        system.id: _load(system, f"systems[{index}]", inventory.folder, problems)
+        system.id: _load(system, f"systems[{index}]", inventory, problems)
         for index, system in enumerate(inventory.systems)
     }
     if problems:
