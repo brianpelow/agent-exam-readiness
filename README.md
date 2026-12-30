@@ -63,13 +63,13 @@ Keep all five. Without them, deleting or blanking a record, or blanking the bank
     exam-readiness check inventory.yaml --fail-on failed,missing,thin,tier-conflict,not-declared --system fraud-hold-agent
 ```
 
-A new version makes earlier evidence stale, and the gate above still passes. Add `stale` to the gate that runs before a release, and run it weekly, because evidence also expires with time. The exit code is 1 when a named finding is present, 2 when the input is refused and 3 for a bug. [Report format](docs/report-format.md) documents the JSON.
+A new version makes earlier evidence stale, and the gate above still passes. Add `stale` to the gate that runs before a release. Set `last_material_change` to the day the release candidate was fixed and before its tests began, because the ship date would make those tests stale. Run the `stale` gate weekly too, because evidence also expires with time. The exit code is 1 when a named finding is present, 2 when the input is refused and 3 for a bug. [Report format](docs/report-format.md) documents the JSON.
 
 ## How it decides
 
 **Tiers come from rules you can read.** Each rule reads one OCC tier profile and uses only the factors that profile mentions. The result names the rule.
 
-**Most combinations go to a person.** The rules decide 88 of 720 combinations of factor values. For 578 more, the tool narrows the answer to a range and never picks inside it. The other 54 could be any tier, and the report says so.
+**Most combinations go to a person.** The rules decide 88 of 720 combinations of factor values. For the other 632, the tool narrows the answer to a range and never picks inside it.
 
 **The bank's tier stands.** When it is less strict than the rules allow, the report shows both and flags the difference.
 
@@ -86,7 +86,7 @@ A new version makes earlier evidence stale, and the gate above still passes. Add
 
 ## Where it fits
 
-The Cyber Risk Institute's [Financial Services AI Risk Management Framework](https://cyberriskinstitute.org/artificial-intelligence-risk-management/) is broader. It has 230 control objectives with examples of evidence, and it is the better place to design a control program. This tool answers a narrower question: is the evidence for each system current, and does it describe the version now running?
+The Cyber Risk Institute's [Financial Services AI Risk Management Framework](https://cyberriskinstitute.org/artificial-intelligence-risk-management/) is broader. It has 230 control objectives with examples of evidence, and it is the better place to design a control program. This tool answers a narrower question: is the evidence for each system current, and is it dated after the last material change?
 
 A spreadsheet answers that question too, until a system changes. The tool is free. The cost is the time to keep records current, which nobody has measured yet. Everything stays in text files you own, and nothing is left behind when you stop using it.
 

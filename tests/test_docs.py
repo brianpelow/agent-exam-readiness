@@ -80,7 +80,7 @@ def test_a_change_in_results_needs_a_new_rule_set(write):
     declared = (FACTORS, RULES, COMPONENTS, checks, Freshness())
     everything = repr((declared, tier_results(), evidence_results(write))).encode()
     found = (RULE_SET, hashlib.sha256(everything).hexdigest()[:16])
-    assert found == (2, "42d919018889448d"), (
+    assert found == (2, "7aca9927ba748891"), (
         "The rules or their results changed. Raise RULE_SET, add 'Results that change' to the "
         "changelog, then update this pair (ADR 0006)."
     )

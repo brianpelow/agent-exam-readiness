@@ -40,6 +40,8 @@ The first rule whose conditions all hold decides the tier. When none does, the s
 - `autonomy` is `human_controlled`
 - `data_sensitivity` is `none`
 
+An undecided system that acts directly, uses customer or financial data, or is not fully controlled by a person can be Tier 3 at the loosest, because the OCC's Tier 4 profile rules those out.
+
 ## Evidence
 
 Every record also needs a `date`, a `performed_by` and a `source`. The source is an https link, which is not opened, or a file inside the inventory folder, which must exist and not be empty.

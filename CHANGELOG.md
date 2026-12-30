@@ -6,7 +6,7 @@ A release that raises `rule_set` lists the results that change.
 
 ### Results that change
 `rule_set` rises to 2. Reports from rc1 and rc2 both say 1 and cannot be compared with each other or with this one.
-- A system that acts directly or uses customer or financial data can no longer be Tier 4. A bank tier of 4 is flagged
+- A system that acts directly, uses customer or financial data, or is not fully controlled by a person can no longer be Tier 4. A bank tier of 4 is flagged
 - A risk assessment performed by the system's owner is `thin` and does not settle a tier
 
 ### Added

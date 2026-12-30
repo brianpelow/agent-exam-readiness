@@ -9,6 +9,7 @@ import io
 import os
 import re
 import secrets
+import signal
 import stat
 import sys
 import traceback
@@ -31,6 +32,7 @@ EXIT_OK = 0
 EXIT_GATE = 1
 EXIT_INPUT = 2
 EXIT_BUG = 3
+EXIT_STOPPED = 143
 MAX_NAMED = 5
 ISSUES = "https://github.com/brianpelow/agent-exam-readiness/issues"
 MAX_SHOWN = 50
@@ -146,6 +148,17 @@ def _same_file(one: Path, other: Path) -> bool:
         return False
 
 
+def _copy_access(before: os.stat_result, draft: Path) -> None:
+    """Give a draft the mode and group of the report it replaces."""
+    mode = stat.S_IMODE(before.st_mode)
+    if hasattr(os, "chown"):
+        try:
+            os.chown(draft, -1, before.st_gid)
+        except OSError:  # not a member of that group, so nobody gets group access
+            mode &= ~stat.S_IRWXG
+    draft.chmod(mode)
+
+
 def _write_draft(target: Path, text: str) -> Path:
     """Write beside the target under a new name. Refuses to follow or reuse anything there."""
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -153,12 +166,13 @@ def _write_draft(target: Path, text: str) -> Path:
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
     # Readable by this user only, because a real report shows where controls are weak.
     # A report that is being replaced keeps the access it already had.
-    mode = stat.S_IMODE(target.stat().st_mode) if target.exists() else 0o600
+    before = target.stat() if target.exists() else None
     with os.fdopen(os.open(draft, flags, 0o600), "wb") as handle:
         try:
             handle.write(text.encode("ascii"))
             handle.flush()
-            draft.chmod(mode)
+            if before:
+                _copy_access(before, draft)
         except BaseException:
             with contextlib.suppress(OSError):
                 handle.close()
@@ -172,7 +186,7 @@ def _write_all(reports: list[tuple[Path, str]], inputs: Sequence[Path]) -> None:
     """Write every report or none. Never replaces an input or another report."""
     taken = list(inputs)
     for target, _ in reports:
-        if not target.name or (target.exists() and not target.is_file()):
+        if not target.name or (os.path.exists(target) and not os.path.isfile(target)):
             raise InputError([Problem(str(target), "cannot be written, because it is not a file")])
         if any(_same_file(target, other) for other in taken):
             raise InputError([Problem(str(target), "is already used, so it is not overwritten")])
@@ -286,6 +300,9 @@ def main(argv: list[str] | None = None) -> int:
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(errors="backslashreplace")
     args = _parser().parse_args(argv)
+    # Stopped by a scheduler, the tool still puts back a half-replaced pair of reports.
+    with contextlib.suppress(ValueError):  # only the main thread may set this
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(EXIT_STOPPED))
     try:
         return args.run(args)
     except InputError as error:

@@ -10,7 +10,7 @@ import pytest
 PACKAGE = Path(__file__).parent.parent / "src" / "exam_readiness"
 ALLOWED = {
     *("argparse", "calendar", "collections", "contextlib", "dataclasses", "datetime", "hashlib"),
-    *("html", "io", "json", "os", "pathlib", "re", "secrets", "stat", "sys", "traceback"),
+    *("html", "io", "json", "os", "pathlib", "re", "secrets", "signal", "stat", "sys", "traceback"),
     *("typing", "yaml", "__future__"),
 }
 CLOCKS = {"today", "now", "utcnow", "time", "monotonic"}
