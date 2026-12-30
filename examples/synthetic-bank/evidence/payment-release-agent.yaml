@@ -1,4 +1,5 @@
 # Synthetic evidence. A new model version shipped on 2026-11-16 and most testing predates it.
+format: 1
 records:
   - kind: purpose_statement
     date: 2026-12-01

@@ -45,6 +45,9 @@ def test_every_value_the_report_can_hold_is_on_the_page():
     assert {value for value in values if f"`{value}`" not in page} == set()
 
 
+TWO_OR_THREE = {"data_sensitivity": "customer_or_financial"}
+
+
 def tier_results() -> list[tuple]:
     """What the tier rules say for every combination, and for every tier a bank could set."""
     results = []
@@ -75,12 +78,45 @@ def evidence_results(write) -> list[tuple]:
     return results
 
 
+def combined_results(write) -> list[tuple]:
+    """Results that depend on several records, on the tier or on the owner."""
+    old, new = {"date": "2026-04-20"}, {"date": "2026-11-20"}  # over 8 months, and recent
+    fail = {"result": "fail"}
+    act = {"decision_consequence": "direct_action", "impact": "high"}
+    tier_1 = act | {"reversibility": "irreversible", "autonomy": "autonomous"}
+    open_tier = {"impact": "moderate"}
+    cases = [
+        (3, {}, [record("approval", date=None), record("approval")]),
+        (3, {}, [record("shutdown_test", **fail), record("shutdown_test", source=None, **new)]),
+        (3, {}, [record("shutdown_test", **fail), record("shutdown_test", **new)]),
+        (3, {}, [record("approval", approved_by="Head of Credit")]),
+        (3, {}, [record("decision_rebuild", decisions_sampled=9, decisions_rebuilt=8)]),
+        (1, tier_1, [record("validation", **old)]),
+        (2, act | {"autonomy": "human_on_the_loop"}, [record("validation", **old)]),
+        *(
+            (tier, TWO_OR_THREE | open_tier, [record("risk_assessment", assessed_tier=tier, **old)])
+            for tier in (1, 2, 3, 4)
+        ),
+    ]
+    results = []
+    for tier, factors, records in cases:
+        write({"records": records}, "e.yaml")
+        change = {"last_material_change": "2026-01-01", "declared_tier": tier}
+        path = write(inventory(system(evidence="e.yaml", factors=factors, **change)))
+        (found,) = assess_file(path, dt.date(2026, 12, 30)).systems
+        statuses = [i.status for c in found.components for i in c.items]
+        results.append((found.comparison, found.checked_as, *statuses))
+    return results
+
+
 def test_a_change_in_results_needs_a_new_rule_set(write):
     checks = [(c.id, c.kinds, c.status, c.summary) for c in CROSS_CHECKS]
     declared = (FACTORS, RULES, COMPONENTS, checks, Freshness())
-    everything = repr((declared, tier_results(), evidence_results(write))).encode()
+    everything = repr(
+        (declared, tier_results(), evidence_results(write), combined_results(write))
+    ).encode()
     found = (RULE_SET, hashlib.sha256(everything).hexdigest()[:16])
-    assert found == (2, "7aca9927ba748891"), (
+    assert found == (2, "2e9673c5176ad982"), (
         "The rules or their results changed. Raise RULE_SET, add 'Results that change' to the "
         "changelog, then update this pair (ADR 0006)."
     )

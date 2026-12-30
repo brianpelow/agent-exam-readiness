@@ -78,6 +78,7 @@ def blank_evidence() -> str:
     """Every record, blank. It loads, and each record reads as thin until filled in."""
     lines = [
         "# Delete the records you have no evidence for. They will read as missing.",
+        f"format: {FORMAT}",
         "records:",
     ]
     for component in COMPONENTS:

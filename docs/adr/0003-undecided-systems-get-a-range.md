@@ -12,7 +12,9 @@ An undecided system keeps no tier and gets a range. The main assumption is that 
 
 One more limit comes from the OCC's Tier 4 profile, which rules out direct action, customer or financial data, and any use a person does not fully control. An undecided system with one of these can be Tier 3 at the loosest.
 
-With that limit, every one of the 632 undecided combinations gets a range narrower than all four tiers.
+Only the Tier 4 limits are applied this way. The Tier 3 profile describes typical traits, so a system that lacks one can still settle at Tier 3 when a person decides.
+
+With the limit, every one of the 632 undecided combinations gets a range narrower than all four tiers.
 
 A bank tier outside the range is flagged like any other conflict. A bank tier stricter than the range settles the question. A bank tier inside it stays open until a current risk assessment supports it (ADR 0004).
 
