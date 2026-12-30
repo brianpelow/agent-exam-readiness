@@ -39,3 +39,25 @@ jobs:
             --html examples/synthetic-bank/reports/report.html \
             --json examples/synthetic-bank/reports/report.json
           git diff --exit-code
+
+  quickstart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Time a fresh clone to a finished report
+        env:
+          REPO: ${{ github.event.pull_request.head.repo.clone_url || format('https://github.com/{0}', github.repository) }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          start=$(date +%s)
+          git clone --depth 1 --branch "$BRANCH" "$REPO" fresh
+          cd fresh
+          uv run exam-readiness check examples/synthetic-bank/inventory.yaml \
+            --as-of 2026-12-30 --html out/report.html --json out/report.json
+          test -s out/report.html
+          seconds=$(( $(date +%s) - start ))
+          echo "Fresh clone to report: ${seconds} seconds (limit 60)"
+          test "$seconds" -lt 60

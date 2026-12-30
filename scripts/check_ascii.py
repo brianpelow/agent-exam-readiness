@@ -11,7 +11,11 @@ def main() -> int:
     listed = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout
     bad = []
     for name in listed.decode().split("\0"):
-        if name and any(byte > 127 for byte in Path(name).read_bytes()):
+        if (
+            name
+            and not name.endswith(".png")
+            and any(byte > 127 for byte in Path(name).read_bytes())
+        ):
             bad.append(name)
     for name in bad:
         print(f"non-ASCII bytes: {name}")
