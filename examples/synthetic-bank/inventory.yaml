@@ -1,0 +1,101 @@
+# Synthetic. No real institution, system or person. Gaps are deliberate.
+format: 1
+institution: Example Bank (synthetic)
+synthetic: true
+
+systems:
+  - id: payment-release-agent
+    name: Payment release agent
+    kind: agent
+    owner: Head of Payment Operations
+    purpose: Releases outgoing commercial payments that pass screening.
+    declared_tier: 2
+    last_material_change: 2026-11-16
+    factors:
+      decision_consequence: direct_action
+      reversibility: irreversible
+      impact: high
+      autonomy: autonomous
+      data_sensitivity: customer_or_financial
+      explainability: partly_traceable
+      provenance: vendor_service
+
+  - id: fraud-hold-agent
+    name: Fraud hold release agent
+    kind: agent
+    owner: Head of Fraud Operations
+    purpose: Releases card holds when fraud signals clear.
+    declared_tier: 1
+    last_material_change: 2026-07-20
+    factors:
+      decision_consequence: direct_action
+      reversibility: irreversible
+      impact: high
+      autonomy: partly_autonomous
+      data_sensitivity: customer_or_financial
+      explainability: traceable
+      provenance: in_house
+
+  - id: collections-outreach-agent
+    name: Collections outreach agent
+    kind: agent
+    owner: Head of Collections
+    purpose: Schedules and sends payment reminders to customers.
+    declared_tier: 3
+    last_material_change: 2026-09-01
+    factors:
+      decision_consequence: direct_action
+      reversibility: partly_reversible
+      impact: moderate
+      autonomy: autonomous
+      data_sensitivity: customer_or_financial
+      explainability: traceable
+      provenance: fine_tuned_third_party
+
+  - id: customer-email-agent
+    name: Customer email agent
+    kind: agent
+    owner: Head of Customer Service
+    purpose: Answers routine service emails while a supervisor watches the queue.
+    declared_tier: 2
+    last_material_change: 2026-05-04
+    factors:
+      decision_consequence: direct_action
+      reversibility: partly_reversible
+      impact: moderate
+      autonomy: human_on_the_loop
+      data_sensitivity: customer_or_financial
+      explainability: traceable
+      provenance: vendor_service
+
+  - id: credit-memo-summarizer
+    name: Credit memo summarizer
+    kind: generative
+    owner: Head of Commercial Credit
+    purpose: Summarizes borrower documents for an analyst who writes the memo.
+    declared_tier: 3
+    last_material_change: 2026-03-09
+    factors:
+      decision_consequence: decision_support
+      reversibility: reversible
+      impact: low
+      autonomy: human_in_the_loop
+      data_sensitivity: limited
+      explainability: traceable
+      provenance: in_house
+
+  - id: writing-assistant
+    name: Internal writing assistant
+    kind: generative
+    owner: Head of Workplace Technology
+    purpose: Helps employees draft internal messages. No customer data allowed.
+    declared_tier: 4
+    last_material_change: 2026-02-02
+    factors:
+      decision_consequence: information_only
+      reversibility: reversible
+      impact: low
+      autonomy: human_controlled
+      data_sensitivity: none
+      explainability: partly_traceable
+      provenance: vendor_service
