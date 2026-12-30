@@ -16,7 +16,8 @@ MAX_SYSTEMS = 1000
 KINDS = ("agent", "generative")
 
 # The seven factors named in section 3.1 of the OCC framework. The values are
-# this project's own scale, riskiest first.
+# this project's own scale, riskiest first, and are defined for the person filling
+# in an inventory in docs/inventory-format.md.
 FACTORS: dict[str, tuple[str, ...]] = {
     "decision_consequence": (
         "direct_action",
