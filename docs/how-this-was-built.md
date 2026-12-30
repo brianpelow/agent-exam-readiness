@@ -6,7 +6,7 @@ An AI agent wrote this project on December 30, 2026. Brian Pelow owns it. This p
 
 Brian chose the problem from ten options, answered the scoping questions and approved the [build contract](contract.md). He decided what counts as evidence, how long it lasts, and that the report flags the bank's tier and never overrides it.
 
-Claude, Anthropic's AI model, did the research and wrote the code, tests and documents. For each batch, separate AI agents that had not seen the building reviewed the result against the contract and tried to break it. Brian allowed these pull requests to merge once CI and that review had passed. No person has reviewed the code line by line, and no bank examiner or model risk professional has reviewed the rules.
+Claude, Anthropic's AI model, did the research and wrote the code, tests and documents. For each batch, separate AI agents that had not seen the building reviewed the result against the contract and tried to break it. Brian allowed these pull requests to merge once CI and that review had passed. No person has reviewed the code line by line, and the rules would still benefit from a review by someone in model risk or supervision.
 
 ## What the reviews found
 
