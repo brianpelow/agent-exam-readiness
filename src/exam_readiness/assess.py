@@ -263,16 +263,15 @@ def _findings(
 def _that_count(checked: list[tuple[Record, list[_Finding]]]) -> list:
     """The latest records, and every failure that no later complete record replaces.
 
-    A thin record cannot clear a failure, and a failure with no date cannot be shown
-    to be older than a pass.
+    A thin record cannot clear a failure. A record with no date always counts, because
+    nothing shows that it is older than the others.
     """
 
     def failed(found: list[_Finding]) -> bool:
         return any(f.status == "failed" for f in found)
 
     dated = sorted((c for c in checked if c[0].date), key=lambda c: c[0].date, reverse=True)
-    undated = [c for c in checked if c[0].date is None]
-    counted = [c for c in undated if not dated or failed(c[1])]
+    counted = [c for c in checked if c[0].date is None]
     cleared_on = max((r.date for r, found in dated if not _is_thin(found)), default=dt.date.min)
     for record, found in dated:
         if record.date == dated[0][0].date or (failed(found) and record.date >= cleared_on):

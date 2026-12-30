@@ -53,7 +53,7 @@ The gate is off unless you name findings. This one fails the build when a system
 uv run exam-readiness check inventory.yaml --fail-on failed,missing,thin,tier-conflict
 ```
 
-Keep `missing` and `thin` beside `failed`. Without them, deleting a failed record or blanking its result would pass. Add `--system ID` to gate only the systems a team owns. In a bank's own repository, pin a commit you have reviewed:
+Keep `missing` and `thin` beside `failed`. Without them, deleting a failed record or blanking its result would pass. When an older pass is still in the file, deleting a later failure passes even so, which is why changes to evidence files need a reviewer. Add `--system ID` to gate only the systems a team owns. In a bank's own repository, pin a commit you have reviewed:
 
 ```yaml
 - run: >

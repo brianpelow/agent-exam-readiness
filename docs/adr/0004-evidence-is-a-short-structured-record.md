@@ -16,7 +16,7 @@ A record with a wrong type or a misspelled field stops the run. A record with a 
 
 A system is held to the stricter of the bank's tier and the strictest tier the rules allow. An undecided system that could be Tier 1 is therefore checked as Tier 1 until a person decides. The person decides by setting the bank's tier and recording a current risk assessment that gives the same tier. If that tier is inside the range, the question is settled and the system is held to the bank's tier. The report shows both tiers and changes neither.
 
-When records conflict, the tool takes the reading that hides least. The latest record counts. On the same day, the worse one does. A failure stays until a later complete record replaces it, so a record that leaves something out cannot clear one. A failure with no date always counts, because nothing shows it is older than a pass. Evidence that was not asked for can report a failure and nothing less, so a bank is never better off deleting it.
+When records conflict, the tool takes the reading that hides least. The latest record counts. On the same day, the worse one does. A failure stays until a later complete record replaces it, so a record that leaves something out cannot clear one. A record with no date always counts, because nothing shows it is older than the others. Blanking the date and result of a failed record therefore leaves a gap. Evidence that was not asked for can report a failure and nothing less, so a bank is never better off deleting it.
 
 At Tier 4 only eight components are expected, because the framework ties scrutiny to consequence. Which eight is this project's choice. All 16 still appear.
 
