@@ -1,6 +1,6 @@
 # Cost and upkeep
 
-The tool is free and runs on a laptop. The cost is the time to write the records and keep them current. Nobody has measured the hours yet. The [plan](plan.md) is to time three people outside this project. That measures the first fill only, not a renewal.
+The tool is free and runs on a laptop. The cost is the time to write the records and keep them current. Nobody has measured the hours yet. The [plan](plan.md) is to time three people outside this project. It times the first fill for each person, then one renewal after a material change.
 
 | System | Records | Values to fill in |
 |---|---|---|
