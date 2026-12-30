@@ -17,9 +17,7 @@ def summary(assessment: Assessment) -> dict[str, int]:
         "systems": len(systems),
         "needing_attention": sum(s.needs_attention for s in systems),
         "tier_conflicts": sum(s.comparison == "bank_less_strict" for s in systems),
-        "undecided": sum(
-            s.tier.tier is None and s.comparison != "settled_by_bank" for s in systems
-        ),
+        "undecided": sum(s.needs_tier_decision for s in systems),
         "not_declared": sum(s.system.declared_tier is None for s in systems),
         **{status: sum(s.count(status) for s in systems) for status in GAPS},
     }
@@ -66,6 +64,7 @@ def _system(result: SystemResult) -> dict:
         "decided_by": list(tier.decided_by),
         "blocked_by": {rule: list(factors) for rule, factors in tier.blocked_by.items()},
         "comparison": result.comparison,
+        "needs_tier_decision": result.needs_tier_decision,
         "checked_as_tier": result.checked_as,
         "factors": dict(system.factors),
         "components": [_component(component) for component in result.components],

@@ -10,9 +10,9 @@
   },
   "limits": [
     "The OCC wrote this framework for its examiners. It creates no supervisory expectations, and the OCC does not expect banks to use it to assess themselves.",
-    "The tier rules, the evidence list and the time limits are this project's reading. The OCC publishes no tier formula and no evidence checklist.",
+    "The tier rules and the evidence list are this project's reading. The OCC publishes no tier formula and no evidence checklist.",
     "The tool checks what each evidence record states. It does not open links or judge whether a source document is accurate.",
-    "A system with no gaps has complete, current records. That does not make it safe, and it does not predict an examiner's view."
+    "No gaps means a complete, current record for everything these rules ask of that system. It does not make the system safe or predict an examiner's view."
   ],
   "institution": "Example Bank (synthetic)",
   "synthetic": true,
@@ -56,6 +56,7 @@
       ],
       "blocked_by": {},
       "comparison": "agree",
+      "needs_tier_decision": false,
       "checked_as_tier": 1,
       "factors": {
         "decision_consequence": "direct_action",
@@ -448,6 +449,7 @@
         ]
       },
       "comparison": "bank_less_strict",
+      "needs_tier_decision": true,
       "checked_as_tier": 1,
       "factors": {
         "decision_consequence": "direct_action",
@@ -821,6 +823,7 @@
       ],
       "blocked_by": {},
       "comparison": "bank_less_strict",
+      "needs_tier_decision": false,
       "checked_as_tier": 1,
       "factors": {
         "decision_consequence": "direct_action",
@@ -1209,6 +1212,7 @@
       ],
       "blocked_by": {},
       "comparison": "agree",
+      "needs_tier_decision": false,
       "checked_as_tier": 2,
       "factors": {
         "decision_consequence": "direct_action",
@@ -1585,6 +1589,7 @@
       ],
       "blocked_by": {},
       "comparison": "agree",
+      "needs_tier_decision": false,
       "checked_as_tier": 3,
       "factors": {
         "decision_consequence": "decision_support",
@@ -1955,6 +1960,7 @@
       ],
       "blocked_by": {},
       "comparison": "agree",
+      "needs_tier_decision": false,
       "checked_as_tier": 4,
       "factors": {
         "decision_consequence": "information_only",

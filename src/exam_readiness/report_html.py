@@ -10,6 +10,8 @@ from .wording import (
     FRAMEWORK,
     FRAMEWORK_LINK,
     LIMITS,
+    STATUS_MEANINGS,
+    freshness_sentence,
     gap_titles,
     headline,
     joined,
@@ -26,6 +28,8 @@ STATUS_WORDS = {
     "not_expected": "Not expected",
     "not_applicable": "Not applicable",
 }
+
+KIND_WORDS = {"agent": "AI agent", "generative": "Generative AI"}
 
 STYLE = """
 :root { --ink: #1b2430; --soft: #5a6675; --line: #d5dbe2; --page: #ffffff; --band: #f3f5f8;
@@ -47,13 +51,16 @@ table { border-collapse: collapse; width: 100%; font-size: 15px; }
 th { text-align: left; font-weight: 600; color: var(--soft); border-bottom: 2px solid var(--ink); }
 th, td { padding: 10px 14px 10px 0; vertical-align: top; }
 td { border-bottom: 1px solid var(--line); }
+td, h3, p, li, dd { overflow-wrap: anywhere; }
 .tier { white-space: nowrap; }
 .s { font-weight: 600; white-space: nowrap; }
 .failed { color: var(--failed); } .missing { color: var(--missing); }
 .stale { color: var(--stale); } .thin { color: var(--thin); } .ready { color: var(--ready); }
 .not_expected, .not_applicable { color: var(--soft); font-weight: 400; }
-.evidence th:nth-child(1) { width: 29%; } .evidence th:nth-child(2) { width: 17%; }
-.evidence th:nth-child(3) { width: 10%; } .evidence th:nth-child(4) { width: 22%; }
+.evidence th:nth-child(1) { width: 25%; } .evidence th:nth-child(2) { width: 15%; }
+.evidence th:nth-child(3) { width: 12%; } .evidence th:nth-child(4) { width: 21%; }
+.first th:nth-child(1) { width: 24%; } .first th:nth-child(2) { width: 9%; }
+.first th:nth-child(3) { width: 16%; }
 section.system { border-top: 2px solid var(--ink); padding-top: 18px; margin-top: 44px; }
 dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 18px;
   margin: 14px 0 18px; }
@@ -110,9 +117,9 @@ def _attention(assessment: Assessment) -> str:
     if not rows:
         return "<p>No systems need attention under these rules.</p>"
     return (
-        '<div class="scroll"><table><thead><tr><th>System and owner</th><th>Bank tier</th>'
-        f"<th>Rules tier</th><th>What needs attention</th></tr></thead><tbody>{rows}</tbody>"
-        "</table></div>"
+        '<div class="scroll"><table class="first"><thead><tr><th>System and owner</th>'
+        f"<th>Bank tier</th><th>Rules tier</th><th>What needs attention</th></tr></thead>"
+        f"<tbody>{rows}</tbody></table></div>"
     )
 
 
@@ -135,7 +142,8 @@ def _source(item: Item) -> str:
     date = item.record.date.isoformat() if item.record.date else "Undated"
     who = escape(item.record.performed_by or "Performer not stated")
     if source.startswith("https://"):
-        source = f'<a href="{escape(source)}">Source</a>'
+        shown = source.removeprefix("https://")
+        source = f'<a href="{escape(source)}">{escape(shown)}</a>'
     else:
         source = escape(source or "No source")
     return f'{date}, {who}. <span class="quiet">{source}</span>'
@@ -168,7 +176,8 @@ def _why(result: SystemResult) -> str:
         f"{rule} did not fit on {joined([_words(name) for name in names])}"
         for rule, names in tier.blocked_by.items()
     )
-    return f"{escape(tier.summary)}. {blocked}."
+    decide = " A person must decide." if result.needs_tier_decision else ""
+    return f"{escape(tier.summary)}.{decide} {blocked}."
 
 
 def _system(result: SystemResult) -> str:
@@ -180,7 +189,7 @@ def _system(result: SystemResult) -> str:
     rows = "".join(_rows(component, system.id) for component in result.components)
     return (
         f'<section class="system" id="{escape(system.id)}"><h3>{escape(system.name)}</h3>'
-        f'<p class="meta">{escape(system.owner)}. '
+        f'<p class="meta">{KIND_WORDS[system.kind]}. {escape(system.owner)}. '
         f"Last material change {system.last_material_change.isoformat()}.</p>"
         f"<p>{escape(system.purpose)}</p>"
         f"<p><strong>{escape(tier_sentence(result))}</strong> "
@@ -195,7 +204,10 @@ def render_html(assessment: Assessment) -> str:
     inventory = assessment.inventory
     title = f"AI exam readiness: {inventory.institution}"
     banner = '<p class="synthetic">Synthetic data. No real institution.</p>'
-    windows = inventory.freshness
+    meanings = "".join(
+        f'<span class="s {status}">{STATUS_WORDS[status]}:</span> {escape(meaning)}. '
+        for status, meaning in STATUS_MEANINGS
+    )
     systems = "".join(_system(result) for result in assessment.systems)
     limits = "".join(f"<li>{escape(limit)}</li>" for limit in LIMITS)
     page = (
@@ -208,12 +220,13 @@ def render_html(assessment: Assessment) -> str:
         f"{assessment.as_of.isoformat()}</p>"
         f"<h1>{escape(headline(assessment))}</h1>"
         f"{banner if inventory.synthetic else ''}"
-        "<p>Worst first. Tier 1 is the strictest. Read against "
+        "<p>Failed controls and tier conflicts come first, then the strictest tier. "
+        "Tier 1 is the strictest. Read against "
         f'<a href="{FRAMEWORK_LINK}">{escape(FRAMEWORK)}</a>.</p>'
         f"{_attention(assessment)}{_clear(assessment)}"
+        f"<p>{meanings}</p>"
         f"<h2>What this report can and cannot say</h2><ul>{limits}</ul>"
-        f'<p class="quiet">Evidence lasts {windows.tier_1_months} months at Tier 1 and '
-        f"{windows.other_months} months at other tiers, or until the next material change. "
+        f'<p class="quiet">{escape(freshness_sentence(inventory.freshness))} '
         f"agent-exam-readiness {__version__}.</p>"
         f'<h2 class="screen">Every system</h2>{systems}'
         "</main></body></html>\n"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as dt
 import io
 import sys
@@ -11,8 +12,9 @@ from pathlib import Path
 from . import __version__
 from .assess import Assessment, assess
 from .errors import InputError, Problem
+from .evidence import input_files
 from .fields import parse_date
-from .inventory import Inventory, load_inventory
+from .inventory import load_inventory
 from .report_html import render_html
 from .report_json import render_json, summary
 from .wording import gap_counts, headline, tier_sentence
@@ -67,6 +69,7 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument(
         "--fail-on",
         type=_gates,
+        action="extend",
         default=[],
         metavar="LIST",
         help=f"exit 1 when any of these is found: {', '.join(GATES)}. Off by default",
@@ -81,29 +84,34 @@ def _validate(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-def _protect_inputs(args: argparse.Namespace, inventory: Inventory) -> None:
-    """Refuse an output path that would replace an input or the other report."""
-    taken = {inventory.path}
-    taken |= {
-        inventory.folder.joinpath(s.evidence).resolve() for s in inventory.systems if s.evidence
-    }
-    for target in (args.html, args.json):
-        if target is None:
-            continue
-        try:
-            path = target.resolve()
-        except (OSError, RuntimeError) as error:
-            raise InputError([Problem(str(target), "cannot be written")]) from error
-        if path in taken:
-            raise InputError([Problem(str(target), "is already used, so it is not overwritten")])
-        taken.add(path)
-
-
-def _write(target: Path, text: str) -> None:
+def _same_file(one: Path, other: Path) -> bool:
+    """True for one file under two names, including links and letter case."""
     try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="ascii", newline="\n")
+        return one.resolve() == other.resolve() or one.samefile(other)
+    except (OSError, RuntimeError):
+        return False
+
+
+def _write_all(reports: list[tuple[Path, str]], inputs: list[Path]) -> None:
+    """Write every report or none. Never replaces an input or another report."""
+    taken = list(inputs)
+    for target, _ in reports:
+        if target.is_dir():
+            raise InputError([Problem(str(target), "cannot be written")])
+        if any(_same_file(target, other) for other in taken):
+            raise InputError([Problem(str(target), "is already used, so it is not overwritten")])
+        taken.append(target)
+    drafts = [target.with_name(f".{target.name}.draft") for target, _ in reports]
+    try:
+        for draft, (target, text) in zip(drafts, reports, strict=True):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            draft.write_text(text, encoding="ascii", newline="\n")
+        for draft, (target, _) in zip(drafts, reports, strict=True):
+            draft.replace(target)
     except OSError as error:
+        for draft in drafts:
+            with contextlib.suppress(OSError):
+                draft.unlink()
         raise InputError([Problem(str(target), "cannot be written")]) from error
 
 
@@ -118,14 +126,13 @@ def _print_summary(assessment: Assessment) -> None:
 def _check(args: argparse.Namespace) -> int:
     inventory = load_inventory(args.inventory)
     assessment = assess(inventory, args.as_of or dt.date.today())
-    _protect_inputs(args, inventory)
-    if args.html:
-        _write(args.html, render_html(assessment))
-    if args.json:
-        _write(args.json, render_json(assessment))
+    outputs = ((args.html, render_html), (args.json, render_json))
+    reports = [(target, render(assessment)) for target, render in outputs if target]
+    if reports:
+        _write_all(reports, input_files(inventory))
     _print_summary(assessment)
     counts = summary(assessment)
-    tripped = [name for name in args.fail_on if counts[GATES[name]]]
+    tripped = [name for name in dict.fromkeys(args.fail_on) if counts[GATES[name]]]
     if tripped:
         print(f"Gate: found {', '.join(tripped)}", file=sys.stderr)
         return EXIT_GATE
