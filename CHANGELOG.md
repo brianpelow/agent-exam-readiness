@@ -2,6 +2,10 @@
 
 A release that raises `rule_set` lists the results that change.
 
+## [1.0.0] - 2026-12-30
+
+The first full release. The input format, the JSON fields and the rule set are stable from here, and ADR 0006 says how each can change. No results change from rc3.
+
 ## [1.0.0rc3] - 2026-12-30
 
 ### Results that change

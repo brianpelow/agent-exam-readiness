@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agent-exam-readiness"
-version = "1.0.0rc3"
+version = "1.0.0"
 description = "Deterministic exam-readiness check for a bank's AI agents and generative AI systems"
 readme = "README.md"
 license = { text = "Apache-2.0" }

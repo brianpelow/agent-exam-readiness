@@ -86,7 +86,7 @@ The exit code is 1 when a named finding is present, 2 when the input is refused 
 - The factors, the last change date and every record are typed in by the bank. The tool checks what they say and cannot tell whether they are true. Records do not name the version tested, so the tool compares dates only.
 - Agent identity, delegation and signing are not assessed, and every report says so.
 - It covers OCC Bulletin 2026-54 only. The OCC plans to update the framework, and [ADR 0006](docs/adr/0006-when-the-framework-changes.md) covers what happens then.
-- This is a release candidate. No bank has used it.
+- No bank has used it yet, and no examiner or model risk professional has reviewed the rules.
 
 ## Where it fits
 

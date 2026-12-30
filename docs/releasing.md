@@ -13,6 +13,6 @@ Publishing starts the Release workflow. It stops if the tag and the version diff
 gh attestation verify agent_exam_readiness-1.0.0-py3-none-any.whl --repo brianpelow/agent-exam-readiness
 ```
 
-If publishing fails, run the failed job again. The first release is the first real test of that job, so publish it as a pre-release and check the files before announcing it.
+If publishing fails, run the failed job again.
 
 To withdraw a bad release, mark it as a pre-release, say why at the top of its notes, and publish a fixed version. Do not move or reuse a tag.

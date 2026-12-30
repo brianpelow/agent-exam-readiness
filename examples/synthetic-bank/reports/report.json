@@ -2,7 +2,7 @@
   "report_format": 1,
   "tool": {
     "name": "agent-exam-readiness",
-    "version": "1.0.0rc3"
+    "version": "1.0.0"
   },
   "framework": {
     "name": "OCC Bulletin 2026-54, Super Intelligence: Supervisory Framework (November 4, 2026)",
