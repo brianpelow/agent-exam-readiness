@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import datetime as dt
 from pathlib import Path
 
 import pytest
 import yaml
+
+from exam_readiness.assess import Assessment, assess
+from exam_readiness.evidence import load_evidence
+from exam_readiness.inventory import load_inventory
 
 
 def system(**overrides: object) -> dict:
@@ -30,6 +35,11 @@ def system(**overrides: object) -> dict:
     }
     base.update(overrides)
     return base
+
+
+def assess_file(path: Path, as_of: dt.date) -> Assessment:
+    loaded = load_inventory(path)
+    return assess(loaded, load_evidence(loaded), as_of)
 
 
 def inventory(*systems: dict, **overrides: object) -> dict:

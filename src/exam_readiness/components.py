@@ -21,10 +21,15 @@ class Text:
 
 @dataclass(frozen=True)
 class Names:
-    """A list of text. `must_include` lists entries the record is thin without."""
+    """A list of text.
+
+    The record is thin without the entries in `must_include`. Entries in `also_named` are
+    ones the framework names too: leaving them out is mentioned and is not a gap.
+    """
 
     name: str
     must_include: tuple[str, ...] = ()
+    also_named: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -225,7 +230,9 @@ COMPONENTS: tuple[Component, ...] = (
                 (
                     Result(),
                     Names(
-                        "threats_tested", must_include=("prompt_injection", "excessive_permissions")
+                        "threats_tested",
+                        must_include=("prompt_injection", "excessive_permissions"),
+                        also_named=("data_poisoning", "model_extraction", "data_leakage"),
                     ),
                 ),
             ),
@@ -266,7 +273,7 @@ COMPONENTS: tuple[Component, ...] = (
         (
             Evidence(
                 "decision_rebuild",
-                "Decision rebuild test",
+                "Decision reconstruction test",
                 (Count("decisions_sampled", least=1), Count("decisions_rebuilt")),
             ),
         ),

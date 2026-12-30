@@ -10,12 +10,16 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.13"]
+        os: [ubuntu-latest]
+        python-version: ["3.11", "3.13", "3.14"]
+        include:
+          - {os: windows-latest, python-version: "3.13"}
+          - {os: macos-latest, python-version: "3.13"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,11 +38,14 @@ jobs:
       - name: Encoding guard
         run: uv run python scripts/check_ascii.py
       - name: Rebuild the sample reports and confirm nothing changed
+        shell: bash
         run: |
           uv run exam-readiness check examples/synthetic-bank/inventory.yaml --as-of 2026-12-30 \
             --html examples/synthetic-bank/reports/report.html \
             --json examples/synthetic-bank/reports/report.json
           git diff --exit-code
+      - name: Time the largest inventory
+        run: uv run python scripts/scale_check.py
 
   quickstart:
     runs-on: ubuntu-latest

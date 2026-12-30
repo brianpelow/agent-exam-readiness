@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import __version__
 from .errors import InputError, Problem
 from .fields import Fields
 from .yamlio import read_yaml
@@ -70,6 +71,7 @@ class Inventory:
     freshness: Freshness
     systems: tuple[System, ...]
     path: Path
+    digest: str
 
     @property
     def folder(self) -> Path:
@@ -124,11 +126,12 @@ def _system(value: object, where: str, problems: list[Problem]) -> System:
 
 def load_inventory(path: Path) -> Inventory:
     """Read and check an inventory. Raises InputError listing every problem."""
-    data = read_yaml(path, path.name)
+    data, digest = read_yaml(path, path.name)
     if not isinstance(data, dict):
         raise InputError([Problem(path.name, "must be a set of named fields")])
     if type(data.get("format")) is not int or data["format"] != FORMAT:
-        raise InputError([Problem("format", f"must be {FORMAT}")])
+        message = f"must be {FORMAT}, the only format version {__version__} reads"
+        raise InputError([Problem("format", message)])
 
     problems: list[Problem] = []
     top = Fields(data, "", problems)
@@ -152,4 +155,4 @@ def load_inventory(path: Path) -> Inventory:
     top.finish()
     if problems:
         raise InputError(problems)
-    return Inventory(institution, synthetic, freshness, tuple(systems), path.resolve())
+    return Inventory(institution, synthetic, freshness, tuple(systems), path.resolve(), digest)

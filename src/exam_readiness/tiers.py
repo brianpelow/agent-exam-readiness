@@ -17,6 +17,9 @@ from .inventory import FACTORS
 
 UNDECIDED = "TIER-UNDECIDED"
 
+# Raised whenever a change to any rule could change a result. See ADR 0006.
+RULE_SET = 1
+
 # The factors any tier profile mentions. Explainability and provenance appear in
 # none of them, so they are reported but do not move the tier.
 SCORED = ("decision_consequence", "reversibility", "impact", "autonomy", "data_sensitivity")

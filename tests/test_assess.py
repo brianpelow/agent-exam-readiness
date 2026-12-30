@@ -3,13 +3,11 @@ from __future__ import annotations
 import datetime as dt
 
 import pytest
-from conftest import inventory, system
+from conftest import assess_file, inventory, system
 from evidence_samples import FIELDS, every_record, record
 
-from exam_readiness.assess import assess
 from exam_readiness.components import COMPONENTS
 from exam_readiness.errors import InputError
-from exam_readiness.inventory import load_inventory
 
 AS_OF = dt.date(2026, 12, 30)
 TIER_1 = {
@@ -38,7 +36,7 @@ def run(write):
             settings["evidence"] = "evidence/one.yaml"
         extra = {"freshness": freshness} if freshness else {}
         path = write(inventory(system(**settings), **extra))
-        return assess(load_inventory(path), as_of).systems[0]
+        return assess_file(path, as_of).systems[0]
 
     return _run
 
@@ -279,7 +277,7 @@ def test_systems_come_worst_first(write):
     failed = system(id="c-failed", factors=TIER_1, declared_tier=1, evidence="bad.yaml")
     low = system(id="a-low", factors=TIER_4, declared_tier=4)
     path = write(inventory(low, risky, failed))
-    order = [s.system.id for s in assess(load_inventory(path), AS_OF).systems]
+    order = [s.system.id for s in assess_file(path, AS_OF).systems]
     assert order == ["c-failed", "b-risky", "a-low"]
 
 
@@ -463,3 +461,93 @@ def test_every_standing_failure_is_named(run):
 def test_the_same_failure_twice_is_named_once(run):
     records = [record("shutdown_test", **FAILED), record("shutdown_test", **FAILED)]
     assert len(item(run(records), "shutdown_test").reasons) == 1
+
+
+# The remaining tests come from the board review.
+
+
+def test_a_settled_tier_uses_its_own_time_limit(run):
+    # Seven months old: past the Tier 1 limit, inside the Tier 2 limit.
+    change = {"last_material_change": "2026-01-01", "factors": MODERATE, "declared_tier": 2}
+    records = [record("risk_assessment", assessed_tier=2, date="2026-05-20")]
+    assert run(records, **change).comparison == "settled_by_bank"
+    records = [record("risk_assessment", assessed_tier=1, date="2026-05-20")]
+    result = run(records, **(change | {"declared_tier": 1}))
+    assert result.comparison == "undecided"
+
+
+INDEPENDENT = (
+    "validation",
+    "security_test",
+    "adversarial_test",
+    "decision_rebuild",
+    "internal_audit",
+)
+
+
+@pytest.mark.parametrize("kind", INDEPENDENT)
+@pytest.mark.parametrize("performer", ["Head of Credit", "Credit Head", "HEAD, CREDIT"])
+def test_an_owner_cannot_perform_independent_work(run, kind, performer):
+    assert item(run([record(kind, performed_by=performer)]), kind).status == "thin"
+
+
+@pytest.mark.parametrize("performer", ["Head of Credit Audit", "Credit Operations"])
+def test_a_different_role_can(run, performer):
+    records = [record("internal_audit", performed_by=performer)]
+    assert item(run(records), "internal_audit").status == "ready"
+
+
+def test_an_owner_may_write_the_purpose_statement(run):
+    records = [record("purpose_statement", performed_by="Head of Credit")]
+    assert item(run(records), "purpose_statement").status == "ready"
+
+
+def test_one_source_behind_several_records_is_mentioned(run):
+    shared = item(run([record("approval"), record("validation")]), "approval")
+    assert shared.notes == ("same source as 1 other kind of record",)
+    assert item(run([record("approval")]), "approval").notes == ()
+
+
+def test_threats_the_framework_names_are_mentioned_without_a_gap(run):
+    found = item(run([record("security_test")]), "security_test")
+    assert found.status == "ready"
+    assert found.notes == ("does not mention data poisoning, model extraction, data leakage",)
+    every = [
+        "prompt_injection",
+        "excessive_permissions",
+        "data_poisoning",
+        "model_extraction",
+        "data_leakage",
+    ]
+    assert item(run([record("security_test", threats_tested=every)]), "security_test").notes == ()
+
+
+def test_evidence_dated_on_the_report_date_counts(run):
+    assert item(run([record("approval", date="2026-12-30")]), "approval").status == "ready"
+
+
+def test_several_records_sharing_a_source_are_counted(run):
+    records = [record("approval"), record("validation"), record("internal_audit")]
+    assert item(run(records), "approval").notes == ("same source as 2 other kinds of record",)
+
+
+def test_other_failures_are_named_by_date(run):
+    records = [
+        record("decision_rebuild", date="2026-11-01", decisions_sampled=5, decisions_rebuilt=4),
+        record("decision_rebuild", date=None, decisions_sampled=8, decisions_rebuilt=2),
+    ]
+    dated, undated = "only 4 of 5 decisions", "only 2 of 8 decisions"
+    both = item(run(records), "decision_rebuild").reasons
+    assert any(dated in reason and "(record dated 2026-11-01)" in reason for reason in both)
+    assert any(undated in reason for reason in both)
+
+
+def test_an_undated_failure_behind_a_dated_one_is_named(run):
+    early = {"date": "2026-01-15"}
+    records = [
+        record("decision_rebuild", **early, decisions_sampled=5, decisions_rebuilt=4),
+        record("decision_rebuild", date=None, decisions_sampled=8, decisions_rebuilt=2),
+    ]
+    reasons = item(run(records), "decision_rebuild").reasons
+    assert sum("could be rebuilt" in reason for reason in reasons) == 2
+    assert any("(undated record)" in reason or "(record dated" in reason for reason in reasons)

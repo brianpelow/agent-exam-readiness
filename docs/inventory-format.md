@@ -6,7 +6,7 @@ One YAML file lists the systems. `examples/synthetic-bank/inventory.yaml` is a c
 |---|---|
 | `format` | Always `1` |
 | `institution` | Name shown in the report |
-| `synthetic` | `true` when the data is made up |
+| `synthetic` | `true` when the data is made up. Otherwise the report is marked confidential |
 | `freshness` | Optional. `tier_1_months` (default 6) and `other_months` (default 12), from 1 to 60 |
 | `systems` | Up to 1,000 systems |
 
@@ -15,7 +15,7 @@ Each system has an `id`, `name`, `kind`, `owner`, `purpose`, `last_material_chan
 - `kind` is `agent` for a system that can take actions or use tools, and `generative` for one that only produces content a person uses. It does not affect the tier.
 - `last_material_change` (YYYY-MM-DD) is the last change that could alter how the system behaves or what it can reach: a new model or version, a new tool, a wider permission, a new data source or a new use. Use the bank's own definition where it has one. For a system that has not changed, give the date it went live. Evidence dated earlier is stale.
 
- `declared_tier` is the bank's own tier, 1 to 4, and may be left out. `evidence` is the path of the system's evidence file, relative to the inventory, and may be left out when there is none.
+`declared_tier` is the bank's own tier, 1 to 4, and may be left out. `evidence` is the path of the system's evidence file, relative to the inventory, and may be left out when there is none.
 
 ## Factors
 
@@ -45,7 +45,7 @@ The OCC names the factors. The words below and their order, riskiest first, are 
 - `customer_or_financial`: customer, account or transaction data.
 - `confidential`: other data the bank restricts.
 - `limited`: internal data with little sensitivity.
-- `none`: no bank data beyond what a person types.
+- `none`: no bank data, and people are told not to type customer or account data into it. If they may, choose `customer_or_financial`.
 
 **explainability**: whether an output can be traced to a reason, `not_traceable`, `partly_traceable` or `traceable`. Reported only. No OCC tier profile mentions it.
 

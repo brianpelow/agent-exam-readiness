@@ -30,6 +30,24 @@ class Record:
     source_found: bool
     values: dict[str, object]
 
+    @property
+    def source_check(self) -> str:
+        """What the tool did with the source."""
+        if not self.source:
+            return "none"
+        if _LINK.fullmatch(self.source):
+            return "link_not_opened"
+        return "file_present" if self.source_found else "file_missing_or_empty"
+
+
+@dataclass(frozen=True)
+class EvidenceSet:
+    """Everything read from disk for one run, so nothing downstream reads again."""
+
+    records: dict[str, tuple[Record, ...]]
+    files: tuple[Path, ...]
+    digests: dict[str, str]
+
 
 def _inside(folder: Path, name: str) -> Path | None:
     """`name` resolved under `folder`, or None when it leads anywhere else."""
@@ -101,23 +119,23 @@ def _record(
 
 def _load(
     system: System, where: str, inventory: Inventory, problems: list[Problem]
-) -> tuple[Record, ...]:
+) -> tuple[tuple[Record, ...], str]:
     if system.evidence is None:
-        return ()
+        return (), ""
     folder = inventory.folder
     path = _inside(folder, system.evidence)
     if path is None:
         message = "must be a path inside the inventory folder"
         problems.append(Problem(f"{where}.evidence", message))
-        return ()
+        return (), ""
     try:
-        data = read_yaml(path, system.evidence)
+        data, digest = read_yaml(path, system.evidence)
     except InputError as error:
         problems.extend(error.problems)
-        return ()
+        return (), ""
     if not isinstance(data, dict):
         problems.append(Problem(system.evidence, "must hold a list called records"))
-        return ()
+        return (), ""
     top = Fields(data, "", found := [])
     records = [
         _record(value, f"records[{index}]", folder, frozenset({path, inventory.path}), found)
@@ -125,31 +143,22 @@ def _load(
     ]
     top.finish()
     problems.extend(Problem(f"{system.evidence} {p.where}", p.message) for p in found)
-    return tuple(record for record in records if record is not None)
+    return tuple(record for record in records if record is not None), digest
 
 
-def load_evidence(inventory: Inventory) -> dict[str, tuple[Record, ...]]:
-    """Every system's records by system id. Raises InputError listing every problem."""
+def load_evidence(inventory: Inventory) -> EvidenceSet:
+    """Every system's records, read once. Raises InputError listing every problem."""
     problems: list[Problem] = []
-    loaded = {
-        system.id: _load(system, f"systems[{index}]", inventory, problems)
-        for index, system in enumerate(inventory.systems)
-    }
+    records: dict[str, tuple[Record, ...]] = {}
+    files = [inventory.path]
+    digests: dict[str, str] = {}
+    for index, system in enumerate(inventory.systems):
+        found, digest = _load(system, f"systems[{index}]", inventory, problems)
+        records[system.id] = found
+        if system.evidence and digest:
+            files.append(inventory.folder / system.evidence)
+            digests[system.evidence] = digest
+        files += [inventory.folder / r.source for r in found if r.source_check.startswith("file")]
     if problems:
         raise InputError(problems)
-    return loaded
-
-
-def input_files(inventory: Inventory) -> list[Path]:
-    """Every local file the inventory depends on, sources included."""
-    files = [inventory.path]
-    for system in inventory.systems:
-        if system.evidence:
-            files.append(inventory.folder / system.evidence)
-    for records in load_evidence(inventory).values():
-        files += [
-            inventory.folder / record.source
-            for record in records
-            if record.source and not _LINK.fullmatch(record.source)
-        ]
-    return files
+    return EvidenceSet(records, tuple(files), digests)

@@ -6,7 +6,8 @@ import json
 
 from . import __version__
 from .assess import GAPS, Assessment, ComponentResult, Item, SystemResult
-from .wording import FRAMEWORK, FRAMEWORK_LINK, LIMITS
+from .tiers import RULE_SET
+from .wording import FRAMEWORK, FRAMEWORK_EDITION, FRAMEWORK_LINK, LIMITS
 
 REPORT_FORMAT = 1
 
@@ -33,6 +34,8 @@ def _item(item: Item) -> dict:
         "date": record.date.isoformat() if record and record.date else None,
         "performed_by": record.performed_by if record else None,
         "source": record.source if record else None,
+        "source_check": record.source_check if record else None,
+        "expires_on": item.expires_on.isoformat() if item.expires_on else None,
     }
 
 
@@ -77,11 +80,19 @@ def render_json(assessment: Assessment) -> str:
     report = {
         "report_format": REPORT_FORMAT,
         "tool": {"name": "agent-exam-readiness", "version": __version__},
-        "framework": {"name": FRAMEWORK, "link": FRAMEWORK_LINK},
+        "framework": {"name": FRAMEWORK, "edition": FRAMEWORK_EDITION, "link": FRAMEWORK_LINK},
+        "rule_set": RULE_SET,
         "limits": list(LIMITS),
         "institution": inventory.institution,
         "synthetic": inventory.synthetic,
         "as_of": assessment.as_of.isoformat(),
+        "inputs": [
+            {"file": inventory.path.name, "sha256": inventory.digest},
+            *(
+                {"file": name, "sha256": digest}
+                for name, digest in assessment.evidence.digests.items()
+            ),
+        ],
         "freshness_months": {
             "tier_1": inventory.freshness.tier_1_months,
             "other": inventory.freshness.other_months,

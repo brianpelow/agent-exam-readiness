@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import pytest
 from conftest import inventory, system
 from evidence_samples import record
@@ -13,7 +15,7 @@ from exam_readiness.inventory import load_inventory
 def load(write):
     def _load(data, evidence: str = "evidence/one.yaml"):
         write(data, "evidence/one.yaml")
-        return load_evidence(load_inventory(write(inventory(system(evidence=evidence)))))
+        return load_evidence(load_inventory(write(inventory(system(evidence=evidence))))).records
 
     return _load
 
@@ -131,7 +133,7 @@ def test_a_link_is_accepted_without_being_fetched(load):
 
 
 def test_a_system_without_an_evidence_file_has_no_records(write):
-    assert load_evidence(load_inventory(write(inventory()))) == {"memo-helper": ()}
+    assert load_evidence(load_inventory(write(inventory()))).records == {"memo-helper": ()}
 
 
 @pytest.mark.parametrize("source", ["evidence/one.yaml", "inventory.yaml"])
@@ -173,3 +175,11 @@ def test_an_evidence_file_that_is_only_a_list_says_what_is_needed(load):
     assert problems(load, [record("approval")]) == [
         "evidence/one.yaml: must hold a list called records"
     ]
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs named pipes")
+def test_a_named_pipe_is_not_read_as_a_source(write, tmp_path):
+    os.mkfifo(tmp_path / "pipe")
+    write({"records": [{"kind": "approval", "source": "pipe"}]}, "e.yaml")
+    loaded = load_evidence(load_inventory(write(inventory(system(evidence="e.yaml")))))
+    assert loaded.records["memo-helper"][0].source_check == "file_missing_or_empty"

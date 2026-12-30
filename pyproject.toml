@@ -1,10 +1,10 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
 name = "agent-exam-readiness"
-version = "1.0.0rc1"
+version = "1.0.0rc2"
 description = "Deterministic exam-readiness check for a bank's AI agents and generative AI systems"
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -26,10 +26,12 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM"]
+select = ["E", "F", "I", "B", "UP", "SIM", "S"]
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/build_rules_doc.py" = ["E501"]  # prose, one paragraph per line
+"scripts/*" = ["S603", "S607"]  # fixed commands, no outside input
+"tests/*" = ["S101", "S108", "S603", "S607"]  # assert, path text and fixed commands
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

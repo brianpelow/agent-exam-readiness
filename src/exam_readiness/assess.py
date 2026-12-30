@@ -1,6 +1,6 @@
 """The assessment: tiers, evidence gaps and which systems need attention.
 
-Pure functions of the inventory, its evidence and a report date.
+Pure functions of the inventory, its evidence and a report date. Nothing here reads a file.
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ from __future__ import annotations
 import datetime as dt
 from calendar import monthrange
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from .components import (
@@ -22,11 +22,12 @@ from .components import (
     Result,
 )
 from .errors import InputError, Problem
-from .evidence import Record, load_evidence
+from .evidence import EvidenceSet, Record
 from .inventory import Freshness, Inventory, System
 from .tiers import TierResult, classify, compare
 
 # Worst first. The first four are gaps.
+TEST_FAILED = "the test failed"
 GAPS = ("failed", "missing", "stale", "thin")
 STATUSES = (*GAPS, "ready", "not_expected", "not_applicable")
 
@@ -41,6 +42,8 @@ class Item:
     reasons: tuple[str, ...] = ()
     notes: tuple[str, ...] = ()
     record: Record | None = None
+    failures: tuple[str, ...] = ()
+    expires_on: dt.date | None = None
 
 
 @dataclass(frozen=True)
@@ -65,6 +68,12 @@ class SystemResult:
         """How many evidence items have this status."""
         return sum(item.status == status for c in self.components for item in c.items)
 
+    def due_by(self, day: dt.date) -> list[Item]:
+        """Ready evidence that expires on or before `day`, soonest first."""
+        items = [item for c in self.components for item in c.items]
+        due = [i for i in items if i.status == "ready" and i.expires_on and i.expires_on <= day]
+        return sorted(due, key=lambda item: item.expires_on or day)
+
     @property
     def gaps(self) -> int:
         return sum(self.count(status) for status in GAPS)
@@ -83,6 +92,7 @@ class SystemResult:
 @dataclass(frozen=True)
 class Assessment:
     inventory: Inventory
+    evidence: EvidenceSet
     as_of: dt.date
     systems: tuple[SystemResult, ...]
 
@@ -107,16 +117,29 @@ def _check(field: Field, value: object) -> _Finding | None:
         return _Finding("thin", f"does not state {label}")
     match field:
         case Names(must_include=needed) if left := _left_out(needed, value):  # type: ignore[arg-type]
-            return _Finding("thin", f"{label} does not cover {' or '.join(left)}")
+            return _Finding("thin", f"{label} must also cover {', '.join(left)}")
         case Confirmed(failure=failure) if value is False:
             return _Finding("failed", failure)
         case Result() if value == "fail":
-            return _Finding("failed", "the test failed")
+            return _Finding("failed", TEST_FAILED)
         case Count(least=least) if value < least:  # type: ignore[operator]
             return _Finding("thin", f"{label} is {value}, and at least {least} is needed")
         case Count(most=most) if value > most:  # type: ignore[operator]
             return _Finding("failed", f"{label} is {value}")
     return None
+
+
+_SMALL_WORDS = {"of", "the", "for", "and"}
+
+
+def _same_role(one: object, other: object) -> bool:
+    """True for one role written two ways, such as Head of Fraud and Fraud Head."""
+
+    def words(text: object) -> list[str]:
+        spaced = "".join(c if c.isalnum() else " " for c in str(text).casefold())
+        return sorted(set(spaced.split()) - _SMALL_WORDS)
+
+    return bool(one) and words(one) == words(other)
 
 
 def _plain(text: object) -> str:
@@ -134,32 +157,39 @@ class CrossCheck:
     """A check that needs more than one field. `finds` returns a reason, or None."""
 
     id: str
-    kind: str
+    kinds: tuple[str, ...]
     status: str
     summary: str
-    finds: Callable[[Mapping, System], str | None]
+    finds: Callable[[Record, System], str | None]
 
 
-def _other_tier(values: Mapping, system: System) -> str | None:
-    assessed, declared = values["assessed_tier"], system.declared_tier
+def _other_tier(record: Record, system: System) -> str | None:
+    assessed, declared = record.values["assessed_tier"], system.declared_tier
     if assessed and declared and assessed != declared:
         return f"assessed as Tier {assessed}, but the inventory says Tier {declared}"
     return None
 
 
-def _own_approval(values: Mapping, system: System) -> str | None:
-    same = values["approved_by"] and _plain(values["approved_by"]) == _plain(system.owner)
+def _own_approval(record: Record, system: System) -> str | None:
+    same = _same_role(record.values["approved_by"], system.owner)
     return "the system's owner approved it" if same else None
 
 
-def _not_rebuilt(values: Mapping, system: System) -> str | None:
+def _own_test(record: Record, system: System) -> str | None:
+    same = _same_role(record.performed_by, system.owner)
+    return "the system's owner performed it, so it is not independent" if same else None
+
+
+def _not_rebuilt(record: Record, system: System) -> str | None:
+    values = record.values
     sampled, rebuilt = values["decisions_sampled"], values["decisions_rebuilt"]
     if sampled and rebuilt is not None and rebuilt < sampled:
         return f"only {rebuilt} of {sampled} decisions could be rebuilt"
     return None
 
 
-def _too_many_rebuilt(values: Mapping, system: System) -> str | None:
+def _too_many_rebuilt(record: Record, system: System) -> str | None:
+    values = record.values
     sampled, rebuilt = values["decisions_sampled"], values["decisions_rebuilt"]
     if sampled and rebuilt is not None and rebuilt > sampled:
         return f"says {rebuilt} decisions were rebuilt from a sample of {sampled}"
@@ -169,22 +199,31 @@ def _too_many_rebuilt(values: Mapping, system: System) -> str | None:
 CROSS_CHECKS = (
     CrossCheck(
         "CROSS-TIER",
-        "risk_assessment",
+        ("risk_assessment",),
         "thin",
         "The assessed tier differs from the bank's tier in the inventory",
         _other_tier,
     ),
-    CrossCheck("CROSS-OWNER", "approval", "thin", "The system's owner approved it", _own_approval),
+    CrossCheck(
+        "CROSS-OWNER", ("approval",), "thin", "The system's owner approved it", _own_approval
+    ),
+    CrossCheck(
+        "CROSS-PERFORMER",
+        ("validation", "security_test", "adversarial_test", "decision_rebuild", "internal_audit"),
+        "thin",
+        "The system's owner performed work that should be independent",
+        _own_test,
+    ),
     CrossCheck(
         "CROSS-REBUILD",
-        "decision_rebuild",
+        ("decision_rebuild",),
         "failed",
         "Fewer decisions were rebuilt than sampled",
         _not_rebuilt,
     ),
     CrossCheck(
         "CROSS-SAMPLE",
-        "decision_rebuild",
+        ("decision_rebuild",),
         "thin",
         "More decisions were rebuilt than sampled, which cannot be right",
         _too_many_rebuilt,
@@ -202,7 +241,7 @@ def _findings(
         if not (in_house and getattr(field, "vendor_only", False))
     ]
     for check in CROSS_CHECKS:
-        if check.kind == record.kind and (reason := check.finds(record.values, system)):
+        if record.kind in check.kinds and (reason := check.finds(record, system)):
             found.append(_Finding(check.status, reason))
     if record.date is None:
         found.append(_Finding("thin", "has no date"))
@@ -245,6 +284,21 @@ def _is_thin(found: list[_Finding]) -> bool:
     return any(f.status == "thin" for f in found)
 
 
+def _record_notes(needed: Evidence, record: Record, records: tuple[Record, ...]) -> tuple[str, ...]:
+    """Things a reader should know that are not gaps."""
+    notes = []
+    for field in needed.fields:
+        if isinstance(field, Names) and field.also_named and record.values[field.name]:
+            left = _left_out(field.also_named, record.values[field.name])  # type: ignore[arg-type]
+            if left:
+                notes.append(f"does not mention {', '.join(left)}")
+    shared = {r.kind for r in records if r.source and r.source == record.source} - {record.kind}
+    if shared:
+        count = len(shared)
+        notes.append(f"same source as {count} other kind{'' if count == 1 else 's'} of record")
+    return tuple(notes)
+
+
 def _item(
     needed: Evidence,
     records: tuple[Record, ...],
@@ -261,22 +315,32 @@ def _item(
     counted = _that_count([(r, _findings(r, needed, system, months, as_of)) for r in usable])
     for record, found in counted:
         status = found[0].status if found else "ready"
-        reasons = tuple(f.reason for f in found)
-        results.append(Item(needed.kind, needed.title, status, reasons, notes, record))
+        results.append(
+            Item(
+                needed.kind,
+                needed.title,
+                status,
+                reasons=tuple(f.reason for f in found),
+                notes=(*notes, *_record_notes(needed, record, records)),
+                record=record,
+                failures=tuple(f.reason for f in found if f.status == "failed"),
+                expires_on=add_months(record.date, months) if record.date else None,
+            )
+        )
     worst = min(results, key=lambda item: STATUSES.index(item.status), default=None)
     # Evidence nobody asked for can only show a failure. It never opens a lesser gap.
     if worst is None or (absent != "missing" and worst.status != "failed"):
         if usable:
             notes = (f"{len(usable)} supplied, not asked for here", *notes)
         return Item(needed.kind, needed.title, absent, notes=notes)
-    others = (
+    others = tuple(
         f"{finding.reason} ({f'record dated {record.date}' if record.date else 'undated record'})"
         for record, found in counted
-        if record is not worst.record
         for finding in found
         if finding.status == "failed" and finding.reason not in worst.reasons
     )
-    return replace(worst, reasons=(*worst.reasons, *dict.fromkeys(others)))
+    others = tuple(dict.fromkeys(others))
+    return replace(worst, reasons=(*worst.reasons, *others), failures=(*worst.failures, *others))
 
 
 def _absent(component: Component, system: System, tier: int) -> str:
@@ -318,12 +382,13 @@ def _system(
 ) -> SystemResult:
     tier = classify(system.factors)
     comparison = compare(system.declared_tier, tier)
+    if comparison == "undecided" and system.declared_tier:
+        # The decision is judged by the time limit of the tier it chose.
+        components = _components(system, records, freshness, as_of, system.declared_tier)
+        if _tier_is_settled(components):
+            return SystemResult(system, tier, "settled_by_bank", system.declared_tier, components)
     checked_as = min(tier.strictest, system.declared_tier or tier.strictest)
     components = _components(system, records, freshness, as_of, checked_as)
-    if comparison == "undecided" and system.declared_tier and _tier_is_settled(components):
-        comparison = "settled_by_bank"
-        checked_as = system.declared_tier
-        components = _components(system, records, freshness, as_of, checked_as)
     return SystemResult(system, tier, comparison, checked_as, components)
 
 
@@ -349,7 +414,7 @@ def _worst_first(result: SystemResult) -> tuple:
     )
 
 
-def assess(inventory: Inventory, as_of: dt.date) -> Assessment:
+def assess(inventory: Inventory, evidence: EvidenceSet, as_of: dt.date) -> Assessment:
     """Assess every system as of a date. Raises InputError listing every problem."""
     problems = [
         Problem(f"systems[{index}].last_material_change", f"is after the report date {as_of}")
@@ -358,9 +423,8 @@ def assess(inventory: Inventory, as_of: dt.date) -> Assessment:
     ]
     if problems:
         raise InputError(problems)
-    evidence = load_evidence(inventory)
     results = [
-        _system(system, evidence[system.id], inventory.freshness, as_of)
+        _system(system, evidence.records[system.id], inventory.freshness, as_of)
         for system in inventory.systems
     ]
-    return Assessment(inventory, as_of, tuple(sorted(results, key=_worst_first)))
+    return Assessment(inventory, evidence, as_of, tuple(sorted(results, key=_worst_first)))
