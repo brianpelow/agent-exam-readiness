@@ -89,7 +89,7 @@ a { color: #1f4e8c; } li { margin-bottom: 8px; max-width: 72ch; }
   p, li { max-width: none; margin-bottom: 2pt; } ul { margin: 0; }
   table { font-size: 8.5pt; } th, td { padding: 2.5pt 7pt 2.5pt 0; }
   dl { grid-template-columns: repeat(4, 1fr); gap: 5pt 10pt; margin: 6pt 0; }
-  dt { font-size: 8.5pt; } .lead { font-size: 11pt; } .codes { font-size: 7.5pt; }
+  dt { font-size: 8.5pt; } .lead { font-size: 10.5pt; } .foot { font-size: 8pt; } .codes { font-size: 7.5pt; }
   .screen { display: none; }
   section.system { break-before: page; margin-top: 0; } tr, dl, li { break-inside: avoid; }
   thead { display: table-header-group; } .scroll { overflow: visible; }
@@ -301,7 +301,7 @@ def render_html(assessment: Assessment) -> str:
         f"<p>{meanings}This report sets no due dates. Agree one with each owner.</p>"
         f"{_due(assessment)}{_clear(assessment)}"
         f"<h2>This report checks records, not whether a system is safe</h2><ul>{limits}</ul>"
-        f'<p class="quiet">{escape(freshness_sentence(inventory.freshness))} '
+        f'<p class="quiet foot">{escape(freshness_sentence(inventory.freshness))} '
         f'Based on <a href="{FRAMEWORK_LINK}">{escape(FRAMEWORK)}</a>. '
         f"agent-exam-readiness {__version__}, rule set {RULE_SET}. "
         f"Inputs {_fingerprint(assessment)}.</p>"

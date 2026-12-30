@@ -81,7 +81,8 @@ def decisions(assessment: Assessment) -> str:
     said = ""
     if yours:
         verb = "decision is" if len(yours) == 1 else "decisions are"
-        said = f"{('One', 'Two', 'Three', 'Four')[len(yours) - 1]} {verb} yours: {', and '.join(yours)}."
+        count = ("One", "Two", "Three", "Four")[len(yours) - 1]
+        said = f"{count} {verb} yours: {', and '.join(yours)}."
     if gaps:
         said += " The owners named below close the " + ("other gaps" if yours else "gaps")
         said += ", which are missing, old or incomplete records."
