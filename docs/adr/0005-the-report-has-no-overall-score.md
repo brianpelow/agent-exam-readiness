@@ -8,7 +8,7 @@ An executive will ask for one number. A single score would hide which control fa
 
 ## Decision
 
-The first page lists the systems that need attention, worst first, and names the evidence behind each gap. Systems sort by the tier they are held to, then by failed, missing, stale and thin counts, then by ID.
+The first page lists the systems that need attention, worst first, and names the evidence behind each gap. Systems with a failed control or a tier conflict come first. Within each group they sort by the tier they are held to, then by failed, missing, stale and thin counts, then by ID. The page states the order.
 
 The same page states what the report cannot say. The HTML is one file with no scripts and nothing to fetch, so it can be printed or attached.
 
@@ -18,7 +18,7 @@ The JSON report carries the same results for other tools. `--fail-on` turns name
 |---|---|
 | 0 | The assessment ran. Gaps may exist |
 | 1 | `--fail-on` was given and a named finding was present |
-| 2 | The input or an option was refused, and no assessment was made |
+| 2 | The input or an option was refused, or a report could not be written. No report changes |
 
 ## Consequences
 

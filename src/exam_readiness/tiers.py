@@ -135,7 +135,7 @@ def classify(factors: Mapping[str, str]) -> TierResult:
     return TierResult(
         None,
         UNDECIDED,
-        "No rule decides this combination, so a person must",
+        "No rule decides this combination",
         strictest=max((r.tier for r in RULES if r.covers_from_above(factors)), default=1),
         loosest=min((r.tier for r in RULES if r.covers_from_below(factors)), default=4),
         blocked_by={rule.id: rule.blockers(factors) for rule in RULES},

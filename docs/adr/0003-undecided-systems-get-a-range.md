@@ -12,7 +12,7 @@ An undecided system keeps no tier and gets a range. The main assumption is that 
 
 The range narrows 560 of the 632 undecided combinations. The other 72 could be any tier, and the report says so.
 
-A bank tier outside the range is flagged like any other conflict. A bank tier inside it is not challenged.
+A bank tier outside the range is flagged like any other conflict. A bank tier stricter than the range settles the question. A bank tier inside it stays open until a current risk assessment supports it (ADR 0004).
 
 ## Consequences
 

@@ -135,3 +135,18 @@ def load_evidence(inventory: Inventory) -> dict[str, tuple[Record, ...]]:
     if problems:
         raise InputError(problems)
     return loaded
+
+
+def input_files(inventory: Inventory) -> list[Path]:
+    """Every local file the inventory depends on, sources included."""
+    files = [inventory.path]
+    for system in inventory.systems:
+        if system.evidence:
+            files.append(inventory.folder / system.evidence)
+    for records in load_evidence(inventory).values():
+        files += [
+            inventory.folder / record.source
+            for record in records
+            if record.source and not _LINK.fullmatch(record.source)
+        ]
+    return files

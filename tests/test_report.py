@@ -377,3 +377,129 @@ def test_a_tier_question_without_gaps_is_printed_plainly(write, capsys):
     write({"records": every_record()}, "e.yaml")
     main(["check", str(write(inventory(system(evidence="e.yaml", declared_tier=None)))), *AS_OF])
     assert "memo-helper: no evidence gaps. The bank has not set a tier." in capsys.readouterr().out
+
+
+# The remaining tests come from the independent review of batch 4.
+
+
+def complete(tier: int) -> list[dict]:
+    from evidence_samples import every_record
+
+    records = [r for r in every_record() if r["kind"] != "risk_assessment"]
+    risk = next(r for r in every_record() if r["kind"] == "risk_assessment")
+    return [*records, risk | {"assessed_tier": tier}]
+
+
+TWO_OR_THREE = {"data_sensitivity": "customer_or_financial"}
+
+
+def run_all(write, tmp_path, *extra: str, **overrides):
+    html, data = tmp_path / "x.html", tmp_path / "x.json"
+    path = write(inventory(system(evidence="e.yaml", **overrides)))
+    code = main(["check", str(path), *AS_OF, "--html", str(html), "--json", str(data), *extra])
+    return code, Page(html.read_text("ascii")).text, json.loads(data.read_text("ascii"))
+
+
+def test_a_bank_stricter_than_the_range_has_nothing_left_to_decide(write, tmp_path):
+    write({"records": complete(1)}, "e.yaml")
+    code, text, data = run_all(
+        write, tmp_path, "--fail-on", "undecided", factors=TWO_OR_THREE, declared_tier=1
+    )
+    assert (code, data["summary"]["undecided"], data["summary"]["needing_attention"]) == (0, 0, 0)
+    assert "A person must decide" not in text
+
+
+def test_a_settled_system_does_not_ask_for_a_decision(write, tmp_path):
+    write({"records": complete(2)}, "e.yaml")
+    _, text, data = run_all(write, tmp_path, factors=TWO_OR_THREE, declared_tier=2)
+    assert "A person must decide" not in text
+    assert data["systems"][0]["needs_tier_decision"] is False
+
+
+def test_an_open_tier_asks_for_a_decision(sample):
+    assert "No rule decides this combination. A person must decide." in Page(sample[0]).text
+
+
+@pytest.fixture
+def bank(write):
+    write("Signed minutes.", "minutes.txt")
+    from evidence_samples import record
+
+    write({"records": [record("approval", source="minutes.txt")]}, "e.yaml")
+    return write(inventory(system(evidence="e.yaml")))
+
+
+def test_a_report_never_replaces_a_source_document(bank):
+    minutes = bank.parent / "minutes.txt"
+    assert main(["check", str(bank), *AS_OF, "--html", str(minutes)]) == 2
+    assert minutes.read_text() == "Signed minutes."
+
+
+def test_a_second_name_for_an_input_is_still_the_input(bank):
+    other = bank.parent / "other.json"
+    os.link(bank, other)
+    assert main(["check", str(bank), *AS_OF, "--json", str(other)]) == 2
+    assert other.read_text().startswith("format: 1")
+
+
+def test_when_one_report_cannot_be_written_the_other_is_left_alone(bank, tmp_path):
+    old = tmp_path / "old.html"
+    old.write_text("previous report")
+    command = ["check", str(bank), *AS_OF, "--html", str(old), "--json"]
+    assert main([*command, str(tmp_path)]) == 2
+    assert main([*command, str(bank / "x.json")]) == 2
+    assert old.read_text() == "previous report"
+    assert not list(tmp_path.glob("*draft")) + list(tmp_path.glob(".*draft"))
+
+
+def test_a_repeated_gate_option_adds_up():
+    command = ["check", str(SAMPLE), *AS_OF, "--fail-on"]
+    assert main([*command, "failed", "--fail-on", "not-declared"]) == 1
+
+
+def test_a_gate_named_twice_is_reported_once(capsys):
+    main(["check", str(SAMPLE), *AS_OF, "--fail-on", "failed,failed"])
+    assert capsys.readouterr().err == "Gate: found failed\n"
+
+
+def test_the_page_says_who_set_the_evidence_windows(sample, write, tmp_path):
+    assert "(this project's default)" in Page(sample[0]).text
+    out = tmp_path / "w.html"
+    path = write(inventory(freshness={"tier_1_months": 60}))
+    main(["check", str(path), *AS_OF, "--html", str(out)])
+    text = Page(out.read_text("ascii")).text
+    assert "60 months at Tier 1 and 12 months at other tiers (set by the bank)" in text
+
+
+def test_a_reader_can_see_where_a_source_link_goes(sample):
+    assert "example.com/bank/fraud-hold-agent/shutdown-test" in Page(sample[0]).text
+
+
+def test_unrequested_evidence_is_mentioned(write, tmp_path):
+    from evidence_samples import record
+
+    write({"records": [record("validation", date="2001-01-01")]}, "e.yaml")
+    factors = {
+        "decision_consequence": "information_only",
+        "autonomy": "human_controlled",
+        "data_sensitivity": "none",
+    }
+    _, text, _ = run_all(write, tmp_path, factors=factors, declared_tier=4)
+    assert "1 supplied, not asked for here" in text
+
+
+def test_a_failed_control_comes_before_paperwork_at_a_stricter_tier(write, capsys):
+    from evidence_samples import record
+
+    write({"records": [record("shutdown_test", result="fail")]}, "bad.yaml")
+    top = {
+        "decision_consequence": "direct_action",
+        "reversibility": "irreversible",
+        "impact": "high",
+        "autonomy": "autonomous",
+    }
+    paperwork = system(id="paperwork", factors=top, declared_tier=1)
+    failed = system(id="failed", evidence="bad.yaml")
+    main(["check", str(write(inventory(paperwork, failed))), *AS_OF])
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split(":")[0].strip() for line in lines[1:]] == ["failed", "paperwork"]

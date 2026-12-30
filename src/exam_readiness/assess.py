@@ -70,6 +70,11 @@ class SystemResult:
         return sum(self.count(status) for status in GAPS)
 
     @property
+    def needs_tier_decision(self) -> bool:
+        """No rule decides the tier, and the bank has not settled it or gone stricter."""
+        return self.tier.tier is None and self.comparison in ("undecided", "bank_less_strict")
+
+    @property
     def needs_attention(self) -> bool:
         unsettled = self.comparison in ("bank_less_strict", "undecided", "not_declared")
         return unsettled or self.gaps > 0
@@ -235,6 +240,8 @@ def _item(
     worst = min(results, key=lambda item: STATUSES.index(item.status), default=None)
     # Evidence nobody asked for can only show a failure. It never opens a lesser gap.
     if worst is None or (absent != "missing" and worst.status != "failed"):
+        if usable:
+            notes = (f"{len(usable)} supplied, not asked for here", *notes)
         return Item(needed.kind, needed.title, absent, notes=notes)
     return worst
 
@@ -297,9 +304,12 @@ def _tier_is_settled(components: tuple[ComponentResult, ...]) -> bool:
 
 
 def _worst_first(result: SystemResult) -> tuple:
+    """Failures and tier conflicts, then the stricter tier, then the gap counts."""
     gaps = Counter({status: result.count(status) for status in GAPS})
+    serious = gaps["failed"] > 0 or result.comparison == "bank_less_strict"
     return (
         not result.needs_attention,
+        not serious,
         result.checked_as,
         *(-gaps[status] for status in GAPS),
         result.system.id,
