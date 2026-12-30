@@ -33,5 +33,9 @@ jobs:
         run: uv run pytest -q --cov=exam_readiness --cov-fail-under=90
       - name: Encoding guard
         run: uv run python scripts/check_ascii.py
-      - name: Validate the synthetic bank
-        run: uv run exam-readiness validate examples/synthetic-bank/inventory.yaml
+      - name: Rebuild the sample reports and confirm nothing changed
+        run: |
+          uv run exam-readiness check examples/synthetic-bank/inventory.yaml --as-of 2026-12-30 \
+            --html examples/synthetic-bank/reports/report.html \
+            --json examples/synthetic-bank/reports/report.json
+          git diff --exit-code

@@ -8,6 +8,15 @@ uv run ruff format --check .
 uv run python scripts/check_ascii.py
 ```
 
+When a rule or a report changes on purpose, rebuild the generated files and read the difference:
+
+```bash
+uv run python scripts/build_rules_doc.py
+uv run exam-readiness check examples/synthetic-bank/inventory.yaml --as-of 2026-12-30 \
+  --html examples/synthetic-bank/reports/report.html \
+  --json examples/synthetic-bank/reports/report.json
+```
+
 ## Rules for changes
 
 1. **Deterministic.** The same input and date give byte-identical output. No LLM, no network, and no clock below the command line.
