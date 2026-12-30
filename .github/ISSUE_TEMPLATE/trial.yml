@@ -1,0 +1,36 @@
+name: Trial result
+description: You ran the tool on one system. Tell us how it went.
+title: "Trial: "
+body:
+  - type: markdown
+    attributes:
+      value: >
+        This page is public. Do not name a real bank, system or person, and do not
+        describe a real gap. Counts and times are enough.
+  - type: input
+    id: minutes
+    attributes:
+      label: Minutes to fill in the inventory and evidence for one system
+    validations:
+      required: true
+  - type: input
+    id: new
+    attributes:
+      label: How many gaps did you not know about?
+    validations:
+      required: true
+  - type: input
+    id: rejected
+    attributes:
+      label: How many findings did the report show, and how many do you reject?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Which rules were wrong, and why? Name the rule or record kind
+  - type: dropdown
+    id: again
+    attributes:
+      label: Would you keep the records current at the time it took?
+      options: ["Yes", "No", "Not sure"]
