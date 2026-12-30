@@ -564,3 +564,23 @@ def test_no_other_record_can_settle_a_tier(run):
 
     others = [r for r in every_record() if r["kind"] != "risk_assessment"]
     assert run(others, factors=MODERATE, declared_tier=2).comparison == "undecided"
+
+
+def test_records_with_no_source_are_not_called_shared(run):
+    records = [record("approval", source=None), record("validation", source=None)]
+    assert item(run(records), "approval").notes == ()
+
+
+def test_a_blank_threat_list_gets_one_reason_and_no_note(run):
+    assert item(run([record("security_test", threats_tested=[])]), "security_test").notes == ()
+
+
+def test_a_failure_does_not_repeat_what_another_record_left_out(run):
+    records = [record("shutdown_test", result="fail"), record("shutdown_test", date=None)]
+    assert item(run(records), "shutdown_test").reasons == ("the test failed",)
+
+
+def test_an_older_record_that_passed_is_not_brought_back_by_a_thin_one(run):
+    old = {"last_material_change": "2024-01-01"}
+    records = [record("approval", date="2025-01-01"), record("approval", source=None)]
+    assert item(run(records, **old), "approval").status == "thin"

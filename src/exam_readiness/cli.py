@@ -186,7 +186,7 @@ def _write_all(reports: list[tuple[Path, str]], inputs: Sequence[Path]) -> None:
     """Write every report or none. Never replaces an input or another report."""
     taken = list(inputs)
     for target, _ in reports:
-        if not target.name or (os.path.exists(target) and not os.path.isfile(target)):
+        if os.path.exists(target) and not os.path.isfile(target):
             raise InputError([Problem(str(target), "cannot be written, because it is not a file")])
         if any(_same_file(target, other) for other in taken):
             raise InputError([Problem(str(target), "is already used, so it is not overwritten")])

@@ -239,3 +239,16 @@ def test_an_evidence_file_may_name_its_format(write, version, accepted):
         return
     with pytest.raises(InputError, match="format must be 1"):
         load_evidence(inventory_)
+
+
+def test_an_absolute_path_is_refused_even_inside_the_folder(write, tmp_path):
+    write({"records": []}, "e.yaml")
+    for name in (str(tmp_path / "e.yaml"), "\\\\server\\share\\e.yaml"):
+        with pytest.raises(InputError, match="must be a path inside the inventory folder"):
+            load_evidence(load_inventory(write(inventory(system(evidence=name)))))
+
+
+def test_a_list_entry_that_cannot_be_printed_is_refused(write):
+    write({"records": [{"kind": "data_review", "data_sources": ["a\u202eb"]}]}, "e.yaml")
+    with pytest.raises(InputError, match="must list text only"):
+        load_evidence(load_inventory(write(inventory(system(evidence="e.yaml")))))
