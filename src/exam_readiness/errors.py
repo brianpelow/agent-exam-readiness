@@ -11,7 +11,8 @@ class Problem:
     message: str
 
     def __str__(self) -> str:
-        return f"{self.where}: {self.message}"
+        line = f"{self.where}: {self.message}"
+        return "".join(c if c.isprintable() else ascii(c)[1:-1] for c in line)
 
 
 class InputError(Exception):

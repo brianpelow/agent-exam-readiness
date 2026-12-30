@@ -12,6 +12,7 @@ from .fields import Fields
 from .yamlio import read_yaml
 
 FORMAT = 1
+MAX_SYSTEMS = 1000
 KINDS = ("agent", "generative")
 
 # The seven factors named in section 3.1 of the OCC framework. The values are
@@ -75,25 +76,24 @@ def _freshness(top: Fields, problems: list[Problem]) -> Freshness:
     if value is None:
         return Freshness()
     fields = Fields(value, "freshness", problems)
-    default = Freshness()
-    windows = Freshness(
-        tier_1_months=fields.number("tier_1_months", 1, 60, default.tier_1_months) or 0,
-        other_months=fields.number("other_months", 1, 60, default.other_months) or 0,
-    )
+    given = {
+        name: fields.optional_number(name, 1, 60) for name in ("tier_1_months", "other_months")
+    }
     fields.finish()
-    return windows
+    return Freshness(**{name: months for name, months in given.items() if months is not None})
 
 
 def _system(value: object, where: str, problems: list[Problem]) -> System:
     fields = Fields(value, where, problems)
-    system_id = fields.text("id")
-    if system_id and not _ID.fullmatch(system_id):
+    system_id = fields.raw("id")
+    if system_id is not None and not (isinstance(system_id, str) and _ID.fullmatch(system_id)):
         fields.fail("id", "must be lower-case words joined by hyphens")
+        system_id = None
     name = fields.text("name")
     kind = fields.choice("kind", KINDS)
     owner = fields.text("owner")
     purpose = fields.text("purpose")
-    declared = fields.number("declared_tier", 1, 4, required=False)
+    declared = fields.optional_number("declared_tier", 1, 4)
     changed = fields.date("last_material_change")
     raw_factors = fields.raw("factors")
     factors: dict[str, str] = {}
@@ -104,7 +104,7 @@ def _system(value: object, where: str, problems: list[Problem]) -> System:
     evidence = fields.text("evidence", required=False) or None
     fields.finish()
     return System(
-        id=system_id,
+        id=str(system_id or ""),
         name=name,
         kind=kind,
         owner=owner,
@@ -121,7 +121,7 @@ def load_inventory(path: Path) -> Inventory:
     data = read_yaml(path)
     if not isinstance(data, dict):
         raise InputError([Problem(path.name, "must be a set of named fields")])
-    if data.get("format") != FORMAT or isinstance(data.get("format"), bool):
+    if type(data.get("format")) is not int or data["format"] != FORMAT:
         raise InputError([Problem("format", f"must be {FORMAT}")])
 
     problems: list[Problem] = []
@@ -131,8 +131,10 @@ def load_inventory(path: Path) -> Inventory:
     synthetic = top.flag("synthetic")
     freshness = _freshness(top, problems)
     listed = top.items("systems")
-    if not problems and not listed:
+    if data.get("systems") == []:
         top.fail("systems", "must list at least one system")
+    if len(listed) > MAX_SYSTEMS:
+        raise InputError([Problem("systems", f"must list at most {MAX_SYSTEMS} systems")])
     systems = []
     seen: set[str] = set()
     for index, value in enumerate(listed):
